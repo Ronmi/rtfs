@@ -9,6 +9,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
+import "Calc.js" as Calc
 
 Singleton {
     id: root
@@ -19,6 +20,14 @@ Singleton {
     onShownChanged: Osk.modals += shown ? 1 : -1
     Component.onDestruction: if (shown) Osk.modals -= 1
     property string query: ""
+    // 搜尋字是算式時的結果（見 Calc.js），不是算式就是空字串。
+    readonly property string calcResult: Calc.evaluate(query)
+    // 計算結果複製到剪貼簿後關閉啟動器（GNOME 搜尋的計算機也是這樣）；
+    // 要在關閉前設定，Wayland 只讓有鍵盤焦點的視窗設定剪貼簿。
+    function copyCalc() {
+        Quickshell.clipboardText = calcResult;
+        close();
+    }
     // 目前選取的程式在 results 裡的位置。
     property int selected: 0
 
@@ -354,7 +363,10 @@ Singleton {
                             break;
                         case Qt.Key_Return:
                         case Qt.Key_Enter:
-                            if (root.results.length > 0)
+                            // 打的是算式就是要結果，優先於（通常也沒有的）符合程式。
+                            if (root.calcResult !== "")
+                                root.copyCalc();
+                            else if (root.results.length > 0)
                                 root.launch(root.results[root.selected]);
                             break;
                         case Qt.Key_Left:
@@ -384,15 +396,41 @@ Singleton {
                     Text {
                         visible: search.text === ""
                         anchors.verticalCenter: parent.verticalCenter
-                        text: I18n.tr("輸入名稱搜尋程式")
+                        text: I18n.tr("輸入名稱搜尋程式，或輸入算式")
                         color: Colors.shellDim
                         font: search.font
                     }
                 }
             }
 
+            // 計算結果：搜尋框下方，點一下或按 Enter 複製。
+            Rectangle {
+                visible: root.calcResult !== ""
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 98
+                width: calcText.implicitWidth + 32
+                height: 28
+                radius: 14
+                color: calcMouse.containsMouse ? Colors.accent : Colors.panelRaised
+
+                Text {
+                    id: calcText
+                    anchors.centerIn: parent
+                    text: I18n.tr("= %1　（Enter 複製）", root.calcResult)
+                    color: calcMouse.containsMouse ? Colors.accentFg : Colors.shellFg
+                    font.family: Theme.uiFontFamily
+                    font.pixelSize: Theme.fontPx(15)
+                }
+                MouseArea {
+                    id: calcMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: root.copyCalc()
+                }
+            }
+
             Text {
-                visible: root.results.length === 0
+                visible: root.results.length === 0 && root.calcResult === ""
                 anchors.centerIn: parent
                 text: I18n.tr("找不到符合的程式")
                 color: Colors.shellDim

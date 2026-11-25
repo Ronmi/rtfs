@@ -1,11 +1,12 @@
 ---
 name: qml-gotchas
-description: QML/QuickShell pitfalls hit in this project (on* property names, color needs QtQuick, broken singleton breaks whole config) and a windowless way to test QML
+description: QML/QuickShell and helper-script pitfalls hit in this project (on* property names, color needs QtQuick, broken singleton breaks whole config, Qt IM/password quirks, Python stdin) and a windowless way to test QML
 metadata:
   type: project
 ---
 
 Pitfalls found on QuickShell v0.3.2 / Qt 6.8.2 (2026-11-06):
+- More pitfalls live in CLAUDE.md's component notes, not repeated here: per-screen `Variants` delegates get `modelData` null during rotation/unplug (AutoRotate); Wayland only lets the focused surface set the clipboard (Calc); `Image.autoTransform` is off by default, EXIF orientation is ignored (Wallpaper); `monitor-sensor` block-buffers into a pipe, use `stdbuf -oL` (AutoRotate); niri `Transform` takes `"90"`, not `"_90"` (AutoRotate); QuickShell loads no `.qm`, so `qsTr` is a no-op (I18n); a new settings group needs its property in `Config.qml` (Config).
 - Property names matching `on[A-Z]...` are parsed as signal handlers ("Cannot assign a value to a signal"). Generated `Colors.qml` hit this with `onAccent`; the niri palette role was renamed `ON_ACCENT` → `ACCENT_FG`, and `theme-gen` now refuses such names.
 - `color` (and `Component.onCompleted`) need `import QtQuick`; `import Quickshell` alone gives "color is not a type" / "Non-existent attached object".
 - A singleton in the config dir that fails to compile makes the *whole* config fail to load, even if `shell.qml` never references it.
@@ -60,3 +61,13 @@ Windowless test: put a `shell.qml` with `import QtQuick` / `import Quickshell` a
 - `PersistentProperties` (v0.3.2): `var` properties holding JS objects/arrays come back `undefined` after a hot reload (the objects belong to the old engine); strings and bools survive. Store objects as JSON strings (`Wallpaper.qml`, 2026-11-07).
 
 - `WlSessionLock` (v0.3.2) never emits `lockedChanged` on unlock or on a failed lock; see [[lock-screen]].
+
+- Qt 6.8.2 text-input-v3 (qtwayland `qwaylandtextinputv3.cpp`): `zwp_text_input_v3_enter` enables text input unconditionally (even for a `readOnly` item that does not accept IM, so making a field read-only does not keep fcitx5 away; it only drops fcitx5's commits), and `set_content_type` is sent only when the hint differs from the last one sent, while the protocol resets it on every enable. So the second time a qs password field gets focus, fcitx5 sees a normal field and composes (Chinese mode on the lock screen, 2026-11-25; `AllowInputMethodForPassword=False` only works when the hint arrives). `DialogInput` works around it for password fields: 100 ms after focus, flip `inputMethodHints` and call `Qt.inputMethod.update(Qt.ImQueryAll)` twice (ImHints alone is dropped by an early return in `updateState`). Smithay sends every key to the IM while it holds the keyboard grab; fcitx5 grabs only between activate and deactivate.
+- `TextInput { readOnly: true }` side effects (Qt 6.8.2 source): no cursor is drawn, a press does not give it focus, but `insert()`/`remove()` still edit the text. Read-only does not keep the IM away (see above) and silently drops the IM's commit strings.
+- Qt password `TextInput` reports the real text as `ImSurroundingText`, so it is sent to the IM, and `QT_LOGGING_RULES=qt.qpa.wayland.textinput.debug=true` writes it into the qs log. Long-standing Qt behavior, not Quickshell's: same in Qt 6.8.2–dev `TextInput` (`Password` and `NoEcho`; only `PasswordEchoOnEdit` while not editing returns the masked text) and in Qt Widgets `QLineEdit` (`surroundingText()` = real text); GTK's `GtkText` sends the masked display text instead. No Qt bug report found (2026-11-25); kscreenlocker does not disable IMs either; Omarchy (Quickshell + fcitx5) only noticed the visible preedit symptom. **Decision (user, 2026-11-25): documented, NOT fixed.** Why: the IM is a same-uid process (which can read qs memory anyway), so the risk is small; no other Qt program works around it; the user does not want a home-grown fix (fake text in the field + own key handling) whose side effects are unknown. Revisit only if that changes (e.g. an IM add-on known to ship context off the machine).
+- Future risk for the hint workaround above: reportedly Qt 6.11+ no longer puts `ImhHiddenText` in a password `TextInput`'s effective hints (even when set explicitly), so fcitx5 would not see a password field and would compose again. Debian trixie stays on 6.8.2; re-test Chinese-mode lock-screen typing after any Qt upgrade (Omarchy's working workaround was `fcitx5-remote -c` while locked, `-o` after unlock). Debug that category only with fake text in `lock preview`, then restart qs without it and delete that instance's `/run/user/$UID/quickshell/by-id/<id>/`.
+
+- A hidden `PanelWindow` has width/height 0. Anything sized from the window (launcher cells, 2026-11-10) went 0 → 500 → real size on every open and rebuilt its delegates each time (~350 ms first frame); size it from the screen (`screen.width`/`height`) instead (commit d46f3ee, ~90 ms).
+
+Helper scripts (Python):
+- `select()` on `sys.stdin` misses lines that `sys.stdin`'s buffer already read; read the fd with `os.read` instead (`scripts/rtfs-privacy`).

@@ -38,7 +38,7 @@ rtfs 是原樣公開的個人專案（見 [README.tw.md](README.tw.md) 的聲明
 - 必要：`qml6-module-qtquick`、`qml6-module-qtquick-controls`、`qml6-module-qtquick-layouts`、
   `python3`、`python3-yaml`、`python3-gi`、`gir1.2-glib-2.0`、`libglib2.0-bin`、
   `fonts-font-awesome`、`fonts-material-design-icons-iconfont`。
-- 建議：`xdg-desktop-portal`（檔案選擇）、`qml6-module-qtquick-effects`（鎖定畫面模糊）、
+- 建議：`xdg-desktop-portal`（檔案選擇）、`qml6-module-qtquick-effects`（鎖定畫面和桌布的模糊背景）、
   `swaylock`（備援鎖定程式）、`brightnessctl`（亮度滑桿）、`wl-mirror`（螢幕鏡像）、
   `rfkill`（飛航模式）、`nm-connection-editor` 和 `blueman`（網路、藍牙設定）、
   `iio-sensor-proxy`（自動旋轉）、`pavucontrol`（音效設定）、

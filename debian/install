@@ -9,6 +9,7 @@ scripts/rtfs-sleep-lock usr/share/rtfs/scripts
 scripts/rtfs-type usr/share/rtfs/scripts
 scripts/rtfs-ui usr/share/rtfs/scripts
 scripts/rtfs-vkbd usr/share/rtfs/scripts
+scripts/rtfs-wallpaper-scan usr/share/rtfs/scripts
 scripts/rtfs-zenity usr/share/rtfs/scripts
 scripts/rtfs_i18n.py usr/share/rtfs/scripts
 theme/gtk3.css usr/share/rtfs/theme

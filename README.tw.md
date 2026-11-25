@@ -45,11 +45,12 @@ rtfs 在其他硬體上也能用，見安裝指引的[硬體支援](INSTALL.tw.m
 |---|---|---|
 | 狀態列 | waybar（含電源選單） | 已取代（2026-11-06）：工作區、溫度、網路、時鐘、無線（Wi-Fi、藍牙、飛航模式，2026-11-17）、系統匣、螢幕鍵盤、系統選單（含音量、電池；原本獨立的音量、電池色塊已於 2026-11-17 移除；2026-11-18 加上媒體控制、桌布輪換與自動旋轉開關，Super+Esc 開關；2026-11-19 加上麥克風／鏡頭隱私圖示；2026-11-20 插上二合一耳機孔時用通知問是耳機還是耳麥），放在 eDP-1 上緣；螢幕轉直時改用精簡版（系統匣收成下拉清單）；細節持續調整 |
 | 通知 | swaync | 已取代（2026-11-06）：彈出卡片、時鐘面板裡的通知中心（分組、勿擾、動作、回覆），Mod+N 開關 |
-| 啟動器 | fuzzel（含 `nt` 選單） | 已取代（2026-11-06）：程式啟動是全螢幕分頁格狀 launcher（Mod+D）；`nt` 選單等改用 `rtfs-zenity` 對話框 |
+| 啟動器 | fuzzel（含 `nt` 選單） | 已取代（2026-11-06）：程式啟動是全螢幕分頁格狀 launcher（Mod+D），搜尋框也能直接算算式（2026-11-24，Enter 複製結果）；`nt` 選單等改用 `rtfs-zenity` 對話框 |
 | 對話框工具 | zenity、fuzzel 的 dmenu 用法（`nt` 選單等） | 已完成（2026-11-06）：通用 UI 元件 `rtfs-ui`（一般視窗或 modal；輸入、清單、進度、滑桿、日曆、顏色、字型、表單等元件，涵蓋 zenity／yad／kdialog 的需求）＋相容 zenity 4.1.90 的 `rtfs-zenity`（檔案選擇交給 xdg-desktop-portal）；`nt` 選單等已改用。yad／kdialog 相容層、系統匣圖示尚未做 |
 | OSD | 音量／亮度提示（原本沒有） | 已完成（2026-11-07）：音量、靜音、麥克風、亮度變化時顯示；`rtfs-ui` 也能顯示 OSD |
-| 桌布 | swaybg＋niri 專案的 `scripts/wallpaper` | 已取代（2026-11-07）：QuickShell 畫桌布並輪換，設定在 `~/.config/rtfs/config.yaml`（範例 `config.example.yaml`），支援淡入淡出、推入、擦除過場 |
+| 桌布 | swaybg＋niri 專案的 `scripts/wallpaper` | 已取代（2026-11-07）：QuickShell 畫桌布並輪換，設定在 `~/.config/rtfs/config.yaml`（範例 `config.example.yaml`），支援淡入淡出、推入、擦除過場；依長寬比把直圖分給直立螢幕（含 EXIF 轉向，螢幕轉向時自動換圖），方向不合時完整顯示並用模糊背景填滿 |
 | 鎖定畫面 | swaylock | 已取代（2026-11-07）：Super+Alt+L、系統選單「鎖定」；背景是該螢幕目前的桌布（變暗，或設定 `lock.background: blur` 模糊）；qs 在鎖定中當掉重啟後自動重新鎖定。閒置 5 分鐘自動鎖定、鎖定後閒置 30 秒關螢幕、睡眠／休眠前先鎖定（都可在設定裡調整）。swaylock 保留當備援（qs 沒在跑時、或從 TTY 救援） |
+| 螢幕鍵盤 | wvkbd | 已取代（2026-11-08）：完整筆電配置、黏滯修飾鍵，Fn 讓方向鍵變 Home／End／PgUp／PgDn、Del 變 Insert（2026-11-25）；狀態列按鈕或快捷鍵（`qs ipc call osk toggle`）開關，modal 對話框和鎖定畫面有自己的鍵盤。附帶 `rtfs-type`：給 niri 快捷鍵用的打字巨集 |
 | 自動旋轉 | （原本沒有） | 已完成（2026-11-18）：跟 GNOME 一樣，平板模式時內建螢幕跟著方向旋轉，回筆電模式轉回正常；系統選單可手動開關（需要 iio-sensor-proxy） |
 | 權限視窗 | pinentry、polkit（pkexec）驗證視窗（polkit 原本由 MATE 的 agent 處理） | polkit 已取代（2026-11-06）：QuickShell 的驗證對話框，niri 下停用 MATE agent；pinentry 已取代（2026-11-07）：`rtfs-pinentry`，GNOME／SSH／tty 下自動改用原本的 pinentry |
 

@@ -39,7 +39,7 @@ Debian package names (find the equivalents on other distributions):
 - Required: `qml6-module-qtquick`, `qml6-module-qtquick-controls`, `qml6-module-qtquick-layouts`,
   `python3`, `python3-yaml`, `python3-gi`, `gir1.2-glib-2.0`, `libglib2.0-bin`,
   `fonts-font-awesome`, `fonts-material-design-icons-iconfont`.
-- Recommended: `xdg-desktop-portal` (file chooser), `qml6-module-qtquick-effects` (lock screen blur),
+- Recommended: `xdg-desktop-portal` (file chooser), `qml6-module-qtquick-effects` (lock screen and wallpaper blur),
   `swaylock` (fallback locker), `brightnessctl` (brightness slider), `wl-mirror` (screen mirroring),
   `rfkill` (airplane mode), `nm-connection-editor` and `blueman` (network and Bluetooth settings),
   `iio-sensor-proxy` (auto-rotation), `pavucontrol` (sound settings),

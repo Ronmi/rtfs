@@ -34,8 +34,10 @@ Singleton {
 
     readonly property string flagPath: Quickshell.env("XDG_RUNTIME_DIR") + "/rtfs-locked"
 
-    // 送出後清空每個螢幕的輸入框。
-    signal cleared
+    // 輸入中的密碼，所有螢幕共用一份（跟 swaylock 一樣）：niri 鎖定時把鍵盤給游標所在螢幕的鎖定畫面，
+    // 各自一份的話，打到一半移動滑鼠、或外接螢幕喚醒時斷線重連（鎖定畫面跟著重建）都會讓字分散或消失。
+    // 每個 LockContent 的輸入框跟它雙向同步；不放進 IPC、log。
+    property string typed: ""
 
     // 熱重載不能解除鎖定；bool 會被 PersistentProperties 保留下來（WlSessionLock 自己也會把鎖交給新的實例）。
     PersistentProperties {
@@ -75,7 +77,7 @@ Singleton {
         status = "";
         statusIsError = false;
         pending = password;
-        cleared();
+        typed = "";
         if (!pam.start()) {
             pending = "";
             setStatus(I18n.tr("無法啟動驗證"), true);
@@ -93,7 +95,7 @@ Singleton {
         pending = "";
         status = "";
         statusIsError = false;
-        cleared();
+        typed = "";
     }
 
     function authenticated() {

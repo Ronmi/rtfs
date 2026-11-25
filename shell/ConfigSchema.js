@@ -55,11 +55,14 @@ var schema =
           },
           "fill": {
             "type": "enum",
-            "default": "crop",
+            "default": "auto",
             "label": "縮放方式",
+            "desc": "圖會依長寬比分給直立或橫放的螢幕，某個方向沒有合適的圖時才會用到另一種方向的圖。模糊背景需要 qml6-module-qtquick-effects，沒裝時改用裁切或留邊。",
             "choices": [
+              { "value": "auto", "label": "方向相同時填滿裁切，不同時完整顯示加模糊背景" },
               { "value": "crop", "label": "填滿螢幕，多的裁掉" },
               { "value": "fit", "label": "完整顯示，留邊" },
+              { "value": "blur", "label": "完整顯示，空白處用模糊的同一張圖填滿" },
               { "value": "stretch", "label": "拉伸" }
             ]
           },

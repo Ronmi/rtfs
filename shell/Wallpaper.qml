@@ -1,5 +1,7 @@
 // 桌布輪換（取代 swaybg＋niri 專案 scripts/wallpaper 的 daemon）：決定每個螢幕現在顯示哪張圖。
 // 畫圖的是 WallpaperWindow（每個螢幕一個）；設定在 Config.appearance.wallpaper。沒設定圖片目錄時沒有圖，只有官方漸層色背景。
+// 直立螢幕：圖依長寬比分成橫的、直的、接近正方形（兩邊都能用），直立螢幕只挑直圖、橫的只挑橫圖；
+// 某個方向一張都沒有時才用全部的圖。螢幕轉向（AutoRotate）後圖不合就立刻換一張。
 // IPC：qs ipc call wallpaper next|pause|resume|status（niri 專案的 wp 腳本呼叫這裡）。
 pragma Singleton
 import QtQuick
@@ -13,11 +15,15 @@ Singleton {
     readonly property var dirs: cfg.dirs.map(d => String(d).replace(/^~(?=\/|$)/, Quickshell.env("HOME")))
     readonly property string order: oneOf(cfg.order, ["shuffle", "sequential"], "order")
     readonly property bool sameOnAll: oneOf(cfg.perOutput, ["different", "same"], "perOutput") === "same"
+    // auto：圖跟螢幕方向一樣時裁切填滿，不一樣（某個方向沒有圖時才會發生）時用 blur。
+    // blur：完整顯示，空白的地方用同一張圖放大模糊填滿。
+    readonly property string fill: oneOf(cfg.fill, ["auto", "crop", "fit", "blur", "stretch"], "fill")
+    // 不畫模糊背景的地方（鎖定畫面、模糊效果載入失敗）用的縮放方式；blur 跟 auto 都退回裁切。
     readonly property int fillMode: ({
             crop: Image.PreserveAspectCrop,
             fit: Image.PreserveAspectFit,
             stretch: Image.Stretch
-        })[oneOf(cfg.fill, ["crop", "fit", "stretch"], "fill")]
+        })[fill] ?? Image.PreserveAspectCrop
     readonly property string transition: oneOf(cfg.transition.type, ["fade", "slide", "wipe", "random", "none"],
         "transition.type")
     readonly property int duration: Math.max(0, cfg.transition.duration)
@@ -35,7 +41,8 @@ Singleton {
         reloadableId: "wallpaper"
 
         property string images: "{}"
-        property string queue: "[]"
+        // 方向（landscape/portrait）→ 這一輪還沒用過的圖。
+        property string queues: "{}"
         property bool paused: false
         // 圖片來源（目錄＋順序）；跟目前設定不同就重新掃描並立刻換圖。
         property string sourceKey: ""
@@ -43,6 +50,13 @@ Singleton {
 
     // 目錄裡所有圖（掃描結果）；佇列用完時從這裡重新排一輪。
     property var pool: []
+    // 圖檔路徑 → landscape/portrait/any（接近正方形或讀不到尺寸）。
+    property var shapes: ({})
+    // 方向 → 適合的圖；某個方向一張都沒有時是整個 pool。
+    property var pools: ({
+            landscape: [],
+            portrait: []
+        })
     property bool scanned: false
     // 掃描完成前就要換圖（剛啟動、改了目錄）時先記著。
     property bool changePending: false
@@ -58,7 +72,7 @@ Singleton {
         const changed = persist.sourceKey !== sourceKey;
         persist.sourceKey = sourceKey;
         if (changed) {
-            persist.queue = "[]";
+            persist.queues = "{}";
             changePending = true;
         }
         // 沒有目錄時不掃描（find 沒給路徑會掃目前目錄），清掉舊圖讓背景露出來。
@@ -79,21 +93,45 @@ Singleton {
         return allowed[0];
     }
 
+    // 長寬比在這個範圍內的圖兩種方向都用：裁掉的部分不多。
+    readonly property real squareMin: 0.8
+    readonly property real squareMax: 1.25
+
     Process {
         id: scanner
-        // 跟原本的腳本一樣只看第一層；檔名有換行的圖會被拆壞，不處理。
-        command: ["find", ...root.dirs, "-maxdepth", "1", "-type", "f", "(", "-iname", "*.jpg", "-o", "-iname",
-            "*.jpeg", "-o", "-iname", "*.png", "-o", "-iname", "*.webp", ")"]
+        // 只看第一層；要讀每張圖的長寬（含 JPEG EXIF 旋轉），所以用腳本而不是 find。
+        command: [Quickshell.shellDir + "/../scripts/rtfs-wallpaper-scan", ...root.dirs]
         stdout: StdioCollector {
             onStreamFinished: {
-                root.pool = text.split("\n").filter(l => l !== "").sort();
+                let list = [];
+                try {
+                    list = JSON.parse(text);
+                } catch (e) {
+                    console.warn("Wallpaper: bad scan output:", e);
+                }
+                const shapes = {};
+                for (const e of list) {
+                    const r = e.w && e.h ? e.w / e.h : 1;
+                    shapes[e.path] = r > root.squareMax ? "landscape" : r < root.squareMin ? "portrait" : "any";
+                }
+                const pool = list.map(e => e.path);
+                const pick = shape => {
+                    const fit = pool.filter(p => shapes[p] === shape || shapes[p] === "any");
+                    return fit.length > 0 ? fit : pool;
+                };
+                root.shapes = shapes;
+                root.pool = pool;
+                root.pools = {
+                    landscape: pick("landscape"),
+                    portrait: pick("portrait")
+                };
                 root.scanned = true;
                 if (root.pool.length === 0)
                     Config.notify(I18n.tr("桌布目錄裡沒有圖：%1", root.dirs.join(I18n.tr("、"))));
                 if (root.changePending)
                     root.change();
                 else
-                    root.fillMissing();
+                    root.refresh();
             }
         }
     }
@@ -103,11 +141,27 @@ Singleton {
             scanner.running = true;
     }
 
-    // 從佇列取下一張；佇列空了就從 pool 重新排一輪，並重新掃描（新加的圖下一輪出現）。
-    function take() {
-        let q = JSON.parse(persist.queue);
+    function screenShape(screen) {
+        return screen.height > screen.width ? "portrait" : "landscape";
+    }
+
+    // 這張圖能不能放在這個方向的螢幕上（該方向沒有專用的圖時什麼都能放）。
+    function fits(img, shape) {
+        return pools[shape].includes(img);
+    }
+
+    // 要不要畫模糊背景（WallpaperWindow 用）。
+    function blurred(img, shape) {
+        return fill === "blur" || (fill === "auto" && shapes[img] !== undefined && shapes[img] !== "any"
+                && shapes[img] !== shape);
+    }
+
+    // 從這個方向的佇列取下一張；佇列空了就從 pools 重新排一輪，並重新掃描（新加的圖下一輪出現）。
+    function take(shape) {
+        const queues = JSON.parse(persist.queues);
+        let q = (queues[shape] ?? []).filter(img => fits(img, shape));
         if (q.length === 0) {
-            q = pool.slice();
+            q = pools[shape].slice();
             if (order === "shuffle")
                 for (let i = q.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
@@ -116,11 +170,12 @@ Singleton {
             scan();
         }
         const img = q.shift() ?? "";
-        persist.queue = JSON.stringify(q);
+        queues[shape] = q;
+        persist.queues = JSON.stringify(queues);
         return img;
     }
 
-    // 所有螢幕都換一張。
+    // 所有螢幕都換一張；「所有螢幕同一張」時同方向的螢幕共用一張。
     function change() {
         if (!scanned || pool.length === 0) {
             changePending = true;
@@ -128,34 +183,44 @@ Singleton {
         }
         changePending = false;
         const imgs = {};
-        const shared = sameOnAll ? take() : "";
-        for (const s of Quickshell.screens)
-            imgs[s.name] = sameOnAll ? shared : take();
+        const shared = {};
+        for (const s of Quickshell.screens) {
+            const shape = screenShape(s);
+            if (!sameOnAll)
+                imgs[s.name] = take(shape);
+            else {
+                if (!shared[shape])
+                    shared[shape] = take(shape);
+                imgs[s.name] = shared[shape];
+            }
+        }
         persist.images = JSON.stringify(imgs);
     }
 
-    // 新接上的螢幕（或剛啟動）還沒有圖的補一張，其他螢幕不動。
-    function fillMissing() {
+    // 還沒有圖（剛啟動、新接上）或圖跟方向不合（轉向了）的螢幕換一張，其他螢幕不動。
+    function refresh() {
         if (pool.length === 0)
             return;
         const imgs = JSON.parse(persist.images);
-        const first = Object.values(imgs)[0];
-        let added = false;
-        for (const s of Quickshell.screens)
-            if (!imgs[s.name]) {
-                imgs[s.name] = sameOnAll && first ? first : take();
-                added = true;
-            }
-        if (added)
+        const screens = Quickshell.screens;
+        let changed = false;
+        for (const s of screens) {
+            const shape = screenShape(s);
+            if (imgs[s.name] && fits(imgs[s.name], shape))
+                continue;
+            // 「所有螢幕同一張」時沿用同方向螢幕的圖。
+            const other = sameOnAll ? screens.find(o => o !== s && screenShape(o) === shape && imgs[o.name]
+                    && fits(imgs[o.name], shape)) : undefined;
+            imgs[s.name] = other ? imgs[other.name] : take(shape);
+            changed = true;
+        }
+        if (changed)
             persist.images = JSON.stringify(imgs);
     }
 
-    Connections {
-        target: Quickshell
-        function onScreensChanged() {
-            root.fillMissing();
-        }
-    }
+    // 螢幕名稱與方向；接上、拔掉、轉向都會改變它。
+    readonly property string screenLayout: JSON.stringify(Quickshell.screens.map(s => [s.name, screenShape(s)]))
+    onScreenLayoutChanged: refresh()
 
     Timer {
         id: timer

@@ -56,6 +56,29 @@ Rectangle {
                 root.keyHandler(event);
         }
 
+        // 密碼框每次拿到焦點都重送輸入法提示。Qt 6.8.2 的 text-input-v3 只在提示改變時才送
+        // set_content_type，但協定規定每次 enable 都會把提示重設成預設值，所以同一個 qs 第二次用到
+        // 密碼框時，輸入法（fcitx5）只看到一般輸入框，會開始組字（鎖定畫面切中文時實測）。
+        // 先換成另一個值再換回來，逼它重送；update 要帶 ImQueryAll，只帶 ImHints 會被 Qt 提早略過。
+        // 延遲一下：視窗拿到焦點和 text-input 的 enter 誰先到不一定，要在 enter 之後才有用。
+        property bool hintFlip: false
+        inputMethodHints: hintFlip ? Qt.ImhPreferLatin : Qt.ImhNone
+        onActiveFocusChanged: if (activeFocus && root.password)
+            hintRefresh.restart()
+
+        Timer {
+            id: hintRefresh
+            interval: 100
+            onTriggered: {
+                if (!input.activeFocus)
+                    return;
+                input.hintFlip = true;
+                Qt.inputMethod.update(Qt.ImQueryAll);
+                input.hintFlip = false;
+                Qt.inputMethod.update(Qt.ImQueryAll);
+            }
+        }
+
         Text {
             visible: input.text === "" && !input.inputMethodComposing
             anchors.verticalCenter: parent.verticalCenter

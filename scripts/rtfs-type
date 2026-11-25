@@ -38,6 +38,9 @@ exit code：0 完成，1 rtfs-vkbd 失敗（例如連不上 compositor），2 �
 
 SETTLE_MS = 50  # rtfs-vkbd 啟動後至少等這麼久才送第一個鍵
 EVENT_GAP_MS = 5  # 每個 press／release 之間的間隔
+# 修飾鍵按下／放開後要等久一點：經過 fcitx5 轉送時，修飾鍵狀態跟一般按鍵到達程式的時間不同步，
+# 間隔 5 ms 實測會讓「(」少了 Shift、下一個「3」反而帶著 Shift（變成「#」）；20 ms 起就正確。
+MODIFIER_GAP_MS = 30
 
 # evdev keycode（linux/input-event-codes.h）
 MODIFIERS = {"ctrl": 29, "shift": 42, "alt": 56, "super": 125}
@@ -149,7 +152,8 @@ def main():
             proc.stdin.write(line + "\n")
             proc.stdin.flush()
             # 一口氣全部送出，程式會掉鍵；每個事件之間稍微停一下。
-            time.sleep(EVENT_GAP_MS / 1000)
+            is_modifier = int(line.split()[1]) in MODIFIERS.values()
+            time.sleep((MODIFIER_GAP_MS if is_modifier else EVENT_GAP_MS) / 1000)
         proc.stdin.close()
     except BrokenPipeError:
         pass  # rtfs-vkbd 提早結束（錯誤訊息它自己印），下面看 exit code

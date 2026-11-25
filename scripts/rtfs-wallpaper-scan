@@ -1,0 +1,144 @@
+#!/usr/bin/python3
+"""List wallpaper images with their display size, for the shell's Wallpaper.
+
+Usage: rtfs-wallpaper-scan DIR...
+
+Prints one JSON array:
+
+    [{"path": "/dir/a.jpg", "w": 3840, "h": 2160}, ...]
+
+Only the first level of each directory is scanned (jpg, jpeg, png, webp),
+sorted by path. w/h are the size as displayed: JPEG EXIF orientations that
+rotate by 90 degrees swap them, matching QML Image.autoTransform. They are
+null when the header cannot be parsed; the shell then treats the image as
+fitting either orientation.
+
+Only headers are read (seeking past JPEG segments), so a few hundred large
+photos take well under a second. Missing or unreadable directories are
+skipped silently; the shell reports an empty result.
+"""
+
+import json
+import os
+import struct
+import sys
+
+EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def exif_swaps(data):
+    """Whether an EXIF block (APP1 payload after "Exif\\0\\0") rotates by 90°."""
+    if len(data) < 8:
+        return False
+    endian = {b"II": "<", b"MM": ">"}.get(data[:2])
+    if endian is None:
+        return False
+    (ifd,) = struct.unpack(endian + "I", data[4:8])
+    if ifd + 2 > len(data):
+        return False
+    (count,) = struct.unpack(endian + "H", data[ifd:ifd + 2])
+    for i in range(count):
+        entry = ifd + 2 + i * 12
+        if entry + 12 > len(data):
+            break
+        tag, typ = struct.unpack(endian + "HH", data[entry:entry + 4])
+        if tag == 0x0112 and typ == 3:
+            (value,) = struct.unpack(endian + "H", data[entry + 8:entry + 10])
+            # 5-8 are the transposed/rotated orientations.
+            return value in (5, 6, 7, 8)
+    return False
+
+
+def jpeg_size(f):
+    if f.read(2) != b"\xff\xd8":
+        return None
+    swap = False
+    while True:
+        marker = f.read(2)
+        if len(marker) < 2 or marker[0] != 0xFF:
+            return None
+        kind = marker[1]
+        if kind == 0xFF:
+            # Fill byte: the real marker follows.
+            f.seek(-1, os.SEEK_CUR)
+            continue
+        if kind in (0x01,) or 0xD0 <= kind <= 0xD7:
+            continue
+        raw = f.read(2)
+        if len(raw) < 2:
+            return None
+        (length,) = struct.unpack(">H", raw)
+        if kind == 0xE1:
+            payload = f.read(length - 2)
+            if payload.startswith(b"Exif\x00\x00"):
+                swap = exif_swaps(payload[6:])
+            continue
+        # SOF0-SOF15 except DHT (C4), JPG (C8), DAC (CC).
+        if 0xC0 <= kind <= 0xCF and kind not in (0xC4, 0xC8, 0xCC):
+            raw = f.read(5)
+            if len(raw) < 5:
+                return None
+            h, w = struct.unpack(">xHH", raw)
+            return (h, w) if swap else (w, h)
+        if kind == 0xDA:
+            return None
+        f.seek(length - 2, os.SEEK_CUR)
+
+
+def png_size(f):
+    head = f.read(24)
+    if len(head) < 24 or head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+        return None
+    return struct.unpack(">II", head[16:24])
+
+
+def webp_size(f):
+    head = f.read(30)
+    if len(head) < 30 or head[:4] != b"RIFF" or head[8:12] != b"WEBP":
+        return None
+    chunk = head[12:16]
+    if chunk == b"VP8 ":
+        w, h = struct.unpack("<HH", head[26:30])
+        return w & 0x3FFF, h & 0x3FFF
+    if chunk == b"VP8L":
+        (bits,) = struct.unpack("<I", head[21:25])
+        return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    if chunk == b"VP8X":
+        w = int.from_bytes(head[24:27], "little") + 1
+        h = int.from_bytes(head[27:30], "little") + 1
+        return w, h
+    return None
+
+
+def image_size(path):
+    ext = os.path.splitext(path)[1].lower()
+    reader = png_size if ext == ".png" else webp_size if ext == ".webp" else jpeg_size
+    try:
+        with open(path, "rb") as f:
+            return reader(f)
+    except (OSError, struct.error):
+        return None
+
+
+def main():
+    paths = []
+    for d in sys.argv[1:]:
+        try:
+            entries = os.scandir(d)
+        except OSError:
+            continue
+        with entries:
+            for e in entries:
+                if e.name.lower().endswith(EXTENSIONS) and e.is_file():
+                    paths.append(e.path)
+    result = []
+    for p in sorted(paths):
+        size = image_size(p)
+        w, h = size if size else (None, None)
+        result.append({"path": p, "w": w, "h": h})
+    json.dump(result, sys.stdout, ensure_ascii=False)
+    print()
+
+
+if __name__ == "__main__":
+    main()

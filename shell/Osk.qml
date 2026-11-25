@@ -7,6 +7,8 @@
 //   點兩下（doubleTapMs 內）：鎖定（locked，鍵上亮小燈），再點一次才放開；
 //   按住不放同時打其他鍵：真的長按（held），手指離開就放開。
 // 送的都是真的按鍵事件，所以 niri 快捷鍵與 fcitx5（Ctrl+Space 切輸入法）都看得到。
+// 例外是 Fn（fnCode）：狀態跟修飾鍵一樣，但不送出，只決定其他鍵送哪個 keycode
+// （OskKeyboard 的 f 欄位，例如 Fn+← = Home），像筆電鍵盤的 Fn 由鍵盤自己處理。
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -27,6 +29,9 @@ Singleton {
     // 每次改變都換一個新物件，畫面的綁定才會更新。
     property var mods: ({})
     readonly property int doubleTapMs: 400
+    // evdev KEY_FN，只當 mods 的 key 用，不會送出。
+    readonly property int fnCode: 464
+    readonly property bool fn: !!mods[fnCode]
 
     function toggle() {
         shown = !shown;
@@ -40,6 +45,11 @@ Singleton {
     function send(action, code) {
         if (helper.running)
             helper.write(action + " " + code + "\n");
+    }
+
+    function sendMod(action, code) {
+        if (Number(code) !== fnCode)
+            send(action, code);
     }
 
     function updateMods(change) {
@@ -63,7 +73,7 @@ Singleton {
         updateMods(m => {
             for (const c in m)
                 if (m[c].state === "latched") {
-                    send("release", c);
+                    sendMod("release", c);
                     delete m[c];
                 }
         });
@@ -73,12 +83,12 @@ Singleton {
         updateMods(m => {
             const s = m[code];
             if (!s) {
-                send("press", code);
+                sendMod("press", code);
                 m[code] = { state: "held", used: false };
             } else if (s.state === "latched" && Date.now() - s.at < doubleTapMs) {
                 m[code] = { state: "locked" };
             } else {
-                send("release", code);
+                sendMod("release", code);
                 delete m[code];
             }
         });
@@ -89,7 +99,7 @@ Singleton {
             if (!s || s.state !== "held")
                 return;
             if (s.used) {
-                send("release", code);
+                sendMod("release", code);
                 delete m[code];
             } else {
                 m[code] = { state: "latched", at: Date.now() };

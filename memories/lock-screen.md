@@ -27,6 +27,8 @@ Auto lock (2026-11-07, `AutoLock.qml`, user chose: lock after idle + screen off 
 
 On-screen keyboard (2026-11-08): in-process `OskKeyboard` `direct` mode inside `LockContent`, see [[osk]]. Key press highlight stays on (shoulder-surfing same as a physical keyboard).
 
+Shared password buffer (2026-11-25): `LockScreen.typed` holds the text being typed, synced both ways with every screen's field (a new surface starts with it). Reasons, read in the sources: niri 9955d92 `lock_surface_focus` gives the keyboard to the lock surface of the output *under the cursor* (else the active output); QuickShell 0.3.2 `WlSessionLock::updateSurfaces` only creates/destroys surfaces for added/removed screens (existing ones are kept). The user's external monitor (DP-1, ASUS) drops its DP link when woken from niri's power-off and reconnects ~1.2 s later, so with the cursor there the typed text vanished with the recreated surface and the screen flashed. Keys pressed while the cursor's output has no lock surface yet are still dropped by niri (not fixable here). Lid open right after resume: niri processed the lid event and the queued keys in one burst (unlock 0.26 s after "lid opened"), so the dots never showed; system/niri resume lag, not qs.
+
 Multi-monitor lock confirmed by the user 2026-11-10. Not done / unverified: hotplug while locked, lock-failure path (another locker active) not exercised, caps-lock indicator, whether a qs crash dump (`~/.cache/quickshell/crashes/`) can contain a typed password.
 
 **Why:** security-critical component; these facts cost live tests and source digging.

@@ -92,10 +92,17 @@ PanelWindow {
         back.reset();
     }
 
+    readonly property string shape: height > width ? "portrait" : "landscape"
+
     component WallpaperLayer: Item {
         id: layer
 
-        property alias source: img.source
+        // 圖檔路徑（Wallpaper.images 裡的字串）。
+        property string source: ""
+        // 完整顯示＋模糊背景（Wallpaper.fill 是 blur，或 auto 而圖跟螢幕方向不同）。
+        readonly property bool blur: source !== "" && Wallpaper.blurred(source, win.shape)
+        // 模糊效果載入失敗（沒裝 qml6-module-qtquick-effects）時退回一般縮放方式。
+        readonly property bool blurShown: blur && effect.status !== Loader.Error
 
         function reset() {
             x = 0;
@@ -103,24 +110,62 @@ PanelWindow {
             opacity = 1;
         }
 
+        // 主圖跟模糊背景都好了才開始過場，不然背景會晚一點才冒出來。
+        function checkReady() {
+            if (img.status === Image.Ready && (!blurShown || backdrop.status === Image.Ready
+                    || backdrop.status === Image.Error))
+                win.loaded(layer);
+        }
+        onBlurShownChanged: checkReady()
+
         height: win.height
         width: win.width
         clip: true
+
+        // 模糊背景的來源：縮小解碼就夠了，反正要模糊（也比較省）。本身不顯示，由 effect 畫。
+        Image {
+            id: backdrop
+            width: win.width
+            height: win.height
+            visible: false
+            source: layer.blurShown ? layer.source : ""
+            fillMode: Image.PreserveAspectCrop
+            sourceSize: Qt.size(Math.ceil(win.width / 8), Math.ceil(win.height / 8))
+            autoTransform: true
+            asynchronous: true
+            cache: false
+            onStatusChanged: layer.checkReady()
+        }
+
+        Loader {
+            id: effect
+            width: win.width
+            height: win.height
+            active: layer.blur
+            source: "LockBlur.qml"
+            onLoaded: item.source = backdrop
+            onStatusChanged: if (status === Loader.Error)
+                console.warn("Wallpaper: blur unavailable (qml6-module-qtquick-effects installed?), using",
+                    Wallpaper.fill === "auto" ? "crop" : "fit")
+        }
 
         Image {
             id: img
             // 寬高固定是整個螢幕，外層 Item 縮窄（wipe）時只是被裁掉，圖本身不變形。
             width: win.width
             height: win.height
-            fillMode: Wallpaper.fillMode
+            source: layer.source
+            fillMode: layer.blurShown || Wallpaper.fill === "blur" ? Image.PreserveAspectFit : Wallpaper.fillMode
             // 原圖常是 4K 以上；照螢幕實際像素解碼，省記憶體。
             sourceSize: Qt.size(win.width * (win.modelData?.devicePixelRatio ?? 1),
                 win.height * (win.modelData?.devicePixelRatio ?? 1))
+            // 手機照片靠 EXIF 轉向；rtfs-wallpaper-scan 判斷直橫時也算了 EXIF，兩邊要一致。
+            autoTransform: true
             asynchronous: true
             cache: false
             onStatusChanged: {
                 if (status === Image.Ready)
-                    win.loaded(layer);
+                    layer.checkReady();
                 else if (status === Image.Error) {
                     console.warn("Wallpaper: cannot load", source);
                     if (layer === win.back)

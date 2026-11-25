@@ -21,11 +21,13 @@ appearance:
     #   different：每個螢幕各一張
     #   same：所有螢幕同一張
     perOutput: "different"
-    # 縮放方式
+    # 縮放方式：圖會依長寬比分給直立或橫放的螢幕，某個方向沒有合適的圖時才會用到另一種方向的圖。模糊背景需要 qml6-module-qtquick-effects，沒裝時改用裁切或留邊。
+    #   auto：方向相同時填滿裁切，不同時完整顯示加模糊背景
     #   crop：填滿螢幕，多的裁掉
     #   fit：完整顯示，留邊
+    #   blur：完整顯示，空白處用模糊的同一張圖填滿
     #   stretch：拉伸
-    fill: "crop"
+    fill: "auto"
     # 過場
     transition:
       # 過場效果

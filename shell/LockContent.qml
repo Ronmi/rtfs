@@ -36,6 +36,10 @@ Item {
         visible: blur.status !== Loader.Ready
         source: Wallpaper.images[root.screenName] ?? ""
         fillMode: Wallpaper.fillMode
+        autoTransform: true
+        // 鎖定中桌布照樣輪換；非同步載入會先清掉舊圖，新圖好之前露出底下的漸層而閃一下。
+        // 桌布視窗用兩層輪流避免，這裡只有一層，改成新圖載入完成前保留舊圖（Qt 6.8 起）。
+        retainWhileLoading: true
         sourceSize: Qt.size(width * (root.shellScreen?.devicePixelRatio ?? 1),
             height * (root.shellScreen?.devicePixelRatio ?? 1))
         asynchronous: true
@@ -77,9 +81,9 @@ Item {
         if (password.readOnly)
             return;
         if (code === 28) {
-            LockScreen.submit(password.text);
+            LockScreen.submit(LockScreen.typed);
         } else if (code === 1) {
-            password.text = "";
+            LockScreen.typed = "";
         } else if (code === 14) {
             if (input.selectionStart !== input.selectionEnd)
                 input.remove(input.selectionStart, input.selectionEnd);
@@ -158,14 +162,22 @@ Item {
             opacity: LockScreen.busy ? 0.7 : 1
             keyHandler: event => {
                 if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                    LockScreen.submit(password.text);
+                    LockScreen.submit(LockScreen.typed);
                     event.accepted = true;
                 } else if (event.key === Qt.Key_Escape) {
-                    password.text = "";
+                    LockScreen.typed = "";
                     event.accepted = true;
                 }
             }
-            Component.onCompleted: input.forceActiveFocus()
+            // 新建的鎖定畫面（例如外接螢幕重新接上）先帶入目前已經打的字；
+            // 設定 text 時游標會移到最後，換到另一個螢幕的輸入框也能接著打。
+            Component.onCompleted: {
+                text = LockScreen.typed;
+                input.forceActiveFocus();
+            }
+            // 不用 binding：使用者打字、Esc 清空時都要寫回去，雙向用比對擋掉迴圈。
+            onTextChanged: if (text !== LockScreen.typed)
+                LockScreen.typed = text
         }
 
         // 錯誤不用紅字（深色底上對比不到 4.5）：紅色圖示＋粗體，跟 FieldLabel 的 tone: error 一樣。
@@ -195,8 +207,9 @@ Item {
 
     Connections {
         target: LockScreen
-        function onCleared() {
-            password.text = "";
+        function onTypedChanged() {
+            if (password.text !== LockScreen.typed)
+                password.text = LockScreen.typed;
         }
     }
 

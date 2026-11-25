@@ -45,11 +45,11 @@ pays me for saying this.
   batteries, screenshots, power actions. Microphone/camera privacy indicators on the bar.
   Plugging into a combo jack asks (by notification) whether it is headphones or a headset, like GNOME.
 - **Notifications**: banners and a notification center (grouping, do-not-disturb, actions, inline reply).
-- **Launcher**: full-screen, paged app grid, also usable by touch in tablet mode.
+- **Launcher**: full-screen, paged app grid, also usable by touch in tablet mode; the search box doubles as a calculator (Enter copies the result).
 - **Lock screen** with PAM, idle lock, screen off, lock before suspend, relock after a crash.
 - **OSD** for volume, mute, microphone and brightness.
-- **Wallpaper** rotation with transitions.
-- **On-screen keyboard** (full laptop layout) for tablet mode, plus **auto-rotation** of the built-in panel.
+- **Wallpaper** rotation with transitions; portrait screens get portrait images (detected by aspect ratio, EXIF-aware), with a blurred backdrop when an image does not match the screen.
+- **On-screen keyboard** (full laptop layout with an Fn layer for Home/End/PgUp/PgDn/Insert) for tablet mode, plus **auto-rotation** of the built-in panel.
 - **polkit agent** and a **pinentry** for gpg.
 - **Dialog toolkit** `rtfs-ui`, with a zenity-compatible adapter (`rtfs-zenity`) and `rtfs-pinentry`.
 - **Settings window** for `~/.config/rtfs/config.yaml` (all options: [config.example.yaml](config.example.yaml)).
