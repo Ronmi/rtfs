@@ -17,6 +17,7 @@ DialogField {
     hasValue: editable
     expand: !collapsed
     focusTarget: editable ? edit : null
+    changeDelay: 300
     implicitWidth: 400
     implicitHeight: (field.collapseLabel !== undefined ? toggle.height + 6 : 0) + (collapsed ? 0 : 220)
 
@@ -26,20 +27,12 @@ DialogField {
             flick.contentY = Math.max(0, flick.contentHeight - flick.height);
     }
 
-    // 同 FieldEntry：spec 的 text 只在它本身改變時才寫入，不覆蓋使用者的編輯。
-    property var specText: undefined
-    property bool ready: false
-    onFieldChanged: {
-        if (ready && field.text !== specText) {
-            specText = field.text;
-            edit.text = field.text ?? "";
-        }
+    // 同 FieldEntry：spec 的 text 只在 update 有帶 text 時才寫入，不覆蓋使用者的編輯。
+    function applyPatch(fp) {
+        if ("text" in fp)
+            edit.text = fp.text ?? "";
     }
-    Component.onCompleted: {
-        ready = true;
-        specText = field.text;
-        edit.text = field.text ?? "";
-    }
+    Component.onCompleted: edit.text = field.text ?? ""
 
     // 收合標題列（有 collapseLabel 才顯示）
     Rectangle {

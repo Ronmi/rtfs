@@ -96,8 +96,8 @@ binds {
 }
 ```
 
-On a convertible (2-in-1), let rtfs know about tablet mode; this drives the on-screen keyboard button
-and auto-rotation:
+On a convertible (2-in-1), let rtfs know about tablet mode; this drives the on-screen keyboard buttons in
+dialogs and the launcher, the overview's app-grid button, and auto-rotation:
 
 ```kdl
 switch-events {
@@ -173,7 +173,7 @@ Tested only on a **Framework Laptop 12** (Intel). Nothing requires it:
 | Hardware microphone switch indicator | A Framework laptop's EC (`/dev/cros_ec`, udev rule above) | The mic icon shows whenever a microphone exists |
 | Fan speed and chassis temperatures | `cros_ec` hwmon (Framework / Chromebook) | Not shown |
 | CPU temperature | `coretemp` (Intel) or `k10temp` / `zenpower` (AMD) | Not shown |
-| Tablet mode, OSK button, auto-rotation | A convertible reporting tablet-mode switch events, an accelerometer via iio-sensor-proxy | Hidden |
+| Tablet mode (OSK buttons in dialogs and the launcher, the overview button), auto-rotation | A convertible reporting tablet-mode switch events, an accelerometer via iio-sensor-proxy | Hidden |
 | Headphones-or-headset prompt | A combo jack whose headset mic shares an availability group with the headphone output (common on laptops) | Never asked; WirePlumber's choice stays |
 | Battery, brightness | UPower battery, `/sys/class/backlight` | Hidden (works on desktops) |
 

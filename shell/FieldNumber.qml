@@ -19,6 +19,7 @@ DialogField {
         return isNaN(v) ? number : clamp(v);
     }
     focusTarget: input.input
+    changeDelay: 300
     implicitWidth: 200
     implicitHeight: 42
 
@@ -35,20 +36,12 @@ DialogField {
         setNumber(isNaN(v) ? number : v);
     }
 
-    // 同 FieldEntry：spec 的 value 只在它本身改變時才寫入。
-    property var specValue: undefined
-    property bool ready: false
-    onFieldChanged: {
-        if (ready && field.value !== specValue) {
-            specValue = field.value;
-            setNumber(field.value ?? number);
-        }
+    // 同 FieldEntry：spec 的 value 只在 update 有帶 value 時才寫入。
+    function applyPatch(fp) {
+        if ("value" in fp)
+            setNumber(fp.value ?? number);
     }
-    Component.onCompleted: {
-        ready = true;
-        specValue = field.value;
-        setNumber(field.value ?? Math.max(min, Math.min(max, 0)));
-    }
+    Component.onCompleted: setNumber(field.value ?? Math.max(min, Math.min(max, 0)))
 
     Connections {
         target: input.input

@@ -4,7 +4,7 @@
 QuickShell 沒有 virtual-keyboard 協定可用，所以由這裡當一個小 Wayland client，
 用 zwp_virtual_keyboard_v1 把按鍵送給 compositor。只用標準函式庫，自己講 Wayland 的 wire protocol。
 
-刻意的做法（見 memory osk）：
+刻意的做法（見 docs/components/osk.md）：
 - keymap 用 no_keymap 格式，沿用 seat 目前的鍵盤配置，keycode 就是 evdev keycode。
 - 只送 key 事件，修飾鍵也是真的按下／放開（例如 Ctrl 是 29），從不送 modifiers 請求：
   smithay 的 modifiers 是絕對值、跟實體鍵盤共用狀態，wvkbd 用它就會出現 Ctrl 狀態跟畫面對不上。

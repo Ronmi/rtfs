@@ -138,7 +138,10 @@ except Exception as e:
         case "list":
             return Array.isArray(u) && u.every(x => typeof x === "string") ? "" : I18n.tr("應該是文字清單");
         default: // string、output
-            return typeof u === "string" ? "" : I18n.tr("應該是文字");
+            if (typeof u !== "string")
+                return I18n.tr("應該是文字");
+            // 都是單行的值（路徑、指令、格式）；換行在設定視窗裡看不出來，不如明講。
+            return /[\r\n]/.test(u) ? I18n.tr("不能有換行") : "";
         }
     }
 

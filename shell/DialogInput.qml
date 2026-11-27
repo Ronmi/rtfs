@@ -51,6 +51,15 @@ Rectangle {
         selectByMouse: true
         font.family: Theme.uiFontFamily
         font.pixelSize: Theme.fontPx(16)
+        // 單行輸入框不收換行：TextInput 會照收貼上或程式設定的換行，卻畫不出來，值裡就藏著看不見的字元
+        // （設定視窗實際遇過）。直接去掉，游標留在原本的相對位置。
+        onTextChanged: {
+            if (!/[\r\n]/.test(text))
+                return;
+            const pos = text.slice(0, cursorPosition).replace(/[\r\n]/g, "").length;
+            text = text.replace(/[\r\n]/g, "");
+            cursorPosition = pos;
+        }
         Keys.onPressed: event => {
             if (root.keyHandler)
                 root.keyHandler(event);

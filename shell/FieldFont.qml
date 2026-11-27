@@ -30,6 +30,15 @@ DialogField {
         font.family: root.field.family ?? Theme.uiFontFamily
     }
 
+    function applyPatch(fp) {
+        if ("size" in fp)
+            sizeField.applyPatch({ value: fp.size ?? 14 });
+        if ("bold" in fp)
+            boldField.applyPatch({ checked: fp.bold });
+        if ("italic" in fp)
+            italicField.applyPatch({ checked: fp.italic });
+    }
+
     value: ({
         family: family,
         size: sizeField.value ?? 14,

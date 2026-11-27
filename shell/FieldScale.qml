@@ -1,6 +1,6 @@
 // 滑桿 field（zenity --scale、kdialog --slider、yad --scale／SCL）。
 // spec：value、min（預設 0）、max（預設 100）、step（預設 1）、hideValue（不顯示目前數值）、
-// partial（拖動時送 "change" 事件，給 zenity 的 --print-partial）、vertical（直的，高 200）、
+// vertical（直的，高 200）、
 // marks（[{value, label}] 刻度標記）。值：數字。
 // 鍵盤：左右（直的是上下）鍵一格、PageUp／PageDown 十格、Home／End 到兩端。
 import QtQuick
@@ -29,30 +29,19 @@ DialogField {
     }
     function setNumber(v) {
         const n = snap(v);
-        if (n === number)
-            return;
         number = n;
-        if (field.partial)
-            emitEvent("change", n);
     }
     // 軌道上的位置（0–1）
     function ratioOf(v) {
         return max > min ? (v - min) / (max - min) : 0;
     }
 
-    property var specValue: undefined
-    property bool ready: false
-    onFieldChanged: {
-        if (ready && field.value !== specValue) {
-            specValue = field.value;
-            number = snap(field.value ?? min);
-        }
+    // 同 FieldEntry：spec 的 value 只在 update 有帶 value 時才寫入。
+    function applyPatch(fp) {
+        if ("value" in fp)
+            number = snap(fp.value ?? min);
     }
-    Component.onCompleted: {
-        ready = true;
-        specValue = field.value;
-        number = snap(field.value ?? min);
-    }
+    Component.onCompleted: number = snap(field.value ?? min)
 
     Keys.onPressed: event => {
         const big = Math.max(step, (max - min) / 10);

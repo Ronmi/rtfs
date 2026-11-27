@@ -39,12 +39,19 @@ spec（全部欄位都可省略）：
 update（patch）：
   title／text／icon／markup／wrap／buttons／timeout 直接取代；
   fields: {<id>: {屬性...}} 合併進該 field；{<id>: {append: "..."}} 在多行文字後面追加。
+  patch 裡有帶的值（entry／text 的 text、number／scale 的 value、check 的 checked）一律寫入，
+  即使跟上次一樣（使用者改過之後再 patch 回原值也有效）；update 造成的改變不送 change 事件。
+  window 沒指定 height 時，內容改變後視窗高度跟著調整（長高縮小都會）；使用者拖過大小之後就不再自動調整。
 
 最終結果：
   button   按下的按鈕 id；Esc、關閉視窗、逾時為 null
   reason   button | dismiss | timeout | closed（--stream 用 close 關閉）| replaced（osd 被別的 osd 取代）
   values   {<field id>: 值}（每種 field 的值見各檔案說明）
-中途事件：{"event": 名稱, "field": field id, "value": ...}（例如 scale 的 change、drop、button 的 click）
+中途事件：{"event": 名稱, "field": field id, "value": ..., "values": {<field id>: 值}}
+  values 是當下所有 field 的值（同最終結果，但不含密碼輸入框）。
+  change：使用者改了有值的 field 就送（value 是新值）；entry／text／number 停手 300 ms 才送一次。
+          密碼輸入框不送。初始值和 update 造成的改變不送。
+  其他：button 的 click（value null）、drop、list／icons 的 activate。
 
 IPC 流程：先開 `qs ipc listen ui ready`，用 ping 確認 listen 收得到，再 open。
 ready signal 只送「<id>」（那個請求有新訊息），內容用 `qs ipc call ui take <id> <token>` 取回

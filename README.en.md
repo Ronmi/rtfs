@@ -81,8 +81,8 @@ it with an AI agent, and which features work on which hardware.
 ## Customizing with an AI agent
 
 rtfs is meant to be adapted, and the repository is set up so that an AI coding agent can do it:
-[CLAUDE.md](CLAUDE.md) (also linked as `AGENTS.md`) describes the architecture and conventions,
-and `memories/` holds the notes from building it. Most changes below are small enough for the free
+[CLAUDE.md](CLAUDE.md) (also linked as `AGENTS.md`) describes the conventions and where everything is documented,
+`docs/` describes how each part works, and `INTENT.md` (Chinese) records why things are the way they are. Most changes below are small enough for the free
 tier of a mainstream agent. Some prompts to start from:
 
 **Translate the interface** (the source language is Traditional Chinese):

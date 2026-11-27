@@ -18,6 +18,9 @@ ColumnLayout {
 
     // 一個請求只會有一個最終結果。
     property bool done: false
+    // 建好之後才開始送 change 事件；update 套用期間不送（見 DialogField.onValueChanged）。
+    property bool live: false
+    property bool patching: false
     signal finished(var payload)
     signal event(var payload)
 
@@ -61,10 +64,11 @@ ColumnLayout {
         return Qt.resolvedUrl("Field" + type.charAt(0).toUpperCase() + type.slice(1) + ".qml");
     }
 
-    function values() {
+    // forEvent：中途事件用，不含 secret 的 field（密碼只在最終結果帶回）。
+    function values(forEvent) {
         const v = {};
         fieldItems.forEach((item, i) => {
-            if (item && item.hasValue)
+            if (item && item.hasValue && !(forEvent && item.secret))
                 v[fieldId(i)] = item.value;
         });
         return v;
@@ -78,7 +82,7 @@ ColumnLayout {
     }
     function emitEvent(name, index, data) {
         if (!done)
-            event({ event: name, field: fieldId(index), value: data });
+            event({ event: name, field: fieldId(index), value: data, values: values(true) });
     }
 
     // requires：指定的 field 值為真才能按（例如 text-info 的「我已閱讀並同意」）。
@@ -119,6 +123,14 @@ ColumnLayout {
     // update：title／text／icon／markup／buttons／timeout 直接取代；fields 依 id 合併屬性，
     // append 交給 field 的 append()（多行文字持續追加）。
     function applyPatch(patch) {
+        patching = true;
+        try {
+            applyPatchNow(patch);
+        } finally {
+            patching = false;
+        }
+    }
+    function applyPatchNow(patch) {
         const s = Object.assign({}, spec);
         for (const k of ["title", "text", "icon", "markup", "wrap", "buttons", "timeout"])
             if (k in patch)
@@ -136,8 +148,19 @@ ColumnLayout {
                 delete fp.append;
             }
             item.field = Object.assign({}, item.field, fp);
+            if (item.applyPatch)
+                item.applyPatch(fp);
         }
     }
+
+    // 有沒有顯示中、會吸收多餘高度的 field；沒有的話多的高度給按鈕列（按鈕貼底），
+    // 不然 ColumnLayout 會把多的高度平均分到每個 field 之間，畫面很空。
+    readonly property bool anyExpand: fieldItems.some(it => it && it.expand && !it.field.hidden)
+
+    Component.onCompleted: Qt.callLater(() => {
+        fieldItems.forEach(it => it?.syncValue());
+        live = true;
+    })
 
     focus: true
     Keys.onPressed: event => handleKey(event)
@@ -247,7 +270,8 @@ ColumnLayout {
                 Component.onCompleted: setSource(body.fieldUrl(slot.fieldSpec.type ?? ""), {
                     field: slot.fieldSpec,
                     body: body,
-                    index: slot.index
+                    index: slot.index,
+                    managed: true
                 })
                 onLoaded: {
                     const items = body.fieldItems.slice();
@@ -274,6 +298,9 @@ ColumnLayout {
     RowLayout {
         visible: body.buttons.length > 0
         Layout.fillWidth: true
+        Layout.fillHeight: !body.anyExpand
+        // 最大高度預設跟著按鈕（不會長高），不放寬的話 fillHeight 沒用。
+        Layout.maximumHeight: Number.POSITIVE_INFINITY
         spacing: 12
 
         Repeater {
@@ -284,6 +311,7 @@ ColumnLayout {
                 readonly property bool usable: body.buttonEnabled(modelData)
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1 // 平分：大家的偏好寬度相同，多的空間平均分配
+                Layout.alignment: Qt.AlignBottom
                 text: modelData.label ?? modelData.id
                 isDefault: !!modelData.default
                 opacity: usable ? 1 : 0.4

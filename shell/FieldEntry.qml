@@ -14,24 +14,18 @@ DialogField {
 
     value: input.text
     focusTarget: input.input
+    changeDelay: 300
+    secret: !!field.password
     implicitWidth: 240
     implicitHeight: column.implicitHeight
 
-    // spec 的 text 只在它本身改變時寫入輸入框；用 binding 的話，任何 update 換掉 field 都會蓋掉使用者輸入。
+    // spec 的 text 只在 update 有帶 text 時寫入輸入框；用 binding 的話，任何 update 換掉 field 都會蓋掉使用者輸入。
     // （Loader 建立時就會設定 field，那時子項目可能還沒建好，所以等 onCompleted 之後才處理。）
-    property var specText: undefined
-    property bool ready: false
-    onFieldChanged: {
-        if (ready && field.text !== specText) {
-            specText = field.text;
-            input.text = field.text ?? "";
-        }
+    function applyPatch(fp) {
+        if ("text" in fp)
+            input.text = fp.text ?? "";
     }
-    Component.onCompleted: {
-        ready = true;
-        specText = field.text;
-        input.text = field.text ?? "";
-    }
+    Component.onCompleted: input.text = field.text ?? ""
 
     function pick(i) {
         if (choices.length === 0)

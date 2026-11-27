@@ -33,8 +33,9 @@ This repository is meant to be adapted by its users with the help of an AI agent
    apply to your user.
 2. **Act for your user, not the author.** Ask before using sudo, editing the user's niri config, udev
    rules or gpg-agent config, or stopping their existing bar, notification daemon or polkit agent.
-3. `memories/` holds notes from building rtfs (November 2026): useful background, but dated. Trust the code
-   when they disagree.
+3. `docs/components/` describes how each part works, `docs/research/` the QuickShell/Qt/niri facts it relies
+   on, and `INTENT.md` (Chinese) why it was built that way. They are notes from building rtfs (November
+   2026): useful background, but dated. Trust the code when they disagree.
 
 Where things are:
 

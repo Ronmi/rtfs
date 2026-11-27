@@ -12,20 +12,12 @@ DialogField {
     implicitWidth: row.implicitWidth
     implicitHeight: 32
 
-    // 只在 spec 的 checked 改變時更新，update 換掉其他屬性時不會蓋掉使用者的勾選。
-    property var specChecked: undefined
-    property bool ready: false
-    onFieldChanged: {
-        if (ready && field.checked !== specChecked) {
-            specChecked = field.checked;
-            checked = !!field.checked;
-        }
+    // 只在 update 有帶 checked 時更新，update 換掉其他屬性時不會蓋掉使用者的勾選。
+    function applyPatch(fp) {
+        if ("checked" in fp)
+            checked = !!fp.checked;
     }
-    Component.onCompleted: {
-        ready = true;
-        specChecked = field.checked;
-        checked = !!field.checked;
-    }
+    Component.onCompleted: checked = !!field.checked
 
     activeFocusOnTab: true
     Keys.onSpacePressed: checked = !checked

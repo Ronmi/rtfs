@@ -94,7 +94,7 @@ binds {
 }
 ```
 
-二合一筆電要讓 rtfs 知道平板模式；螢幕鍵盤按鈕和自動旋轉都靠它：
+二合一筆電要讓 rtfs 知道平板模式；對話框和啟動器裡的螢幕鍵盤按鈕、overview 的「所有程式」按鈕和自動旋轉都靠它：
 
 ```kdl
 switch-events {
@@ -164,7 +164,7 @@ ln -s "$RTFS/theme/gtk4.css" ~/.config/gtk-4.0/gtk.css
 | 硬體麥克風開關圖示 | Framework 筆電的 EC（`/dev/cros_ec`，需要上面的 udev 規則） | 只要有麥克風就顯示麥克風圖示 |
 | 風扇轉速、機身溫度 | `cros_ec` hwmon（Framework／Chromebook） | 不顯示 |
 | CPU 溫度 | `coretemp`（Intel）或 `k10temp`／`zenpower`（AMD） | 不顯示 |
-| 平板模式、螢幕鍵盤按鈕、自動旋轉 | 會送出平板模式 switch 事件的二合一筆電，以及透過 iio-sensor-proxy 讀取的加速度計 | 不顯示 |
+| 平板模式（對話框和啟動器裡的螢幕鍵盤按鈕、overview 按鈕）、自動旋轉 | 會送出平板模式 switch 事件的二合一筆電，以及透過 iio-sensor-proxy 讀取的加速度計 | 不顯示 |
 | 耳機／耳麥詢問 | 耳麥麥克風和耳機輸出在同一個 availability group 的二合一耳機孔（筆電常見） | 不會詢問，維持 WirePlumber 的選擇 |
 | 電池、亮度 | UPower 電池、`/sys/class/backlight` | 不顯示（桌機也能用） |
 

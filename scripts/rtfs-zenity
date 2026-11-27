@@ -503,11 +503,11 @@ def mode_scale(o):
     if not lo <= val <= hi:
         die("Value out of range.")
     spec["fields"] = [{"type": "scale", "id": "value", "min": lo, "max": hi, "value": val, "step": step,
-                       "hideValue": o.has("hide-value"), "partial": o.has("print-partial")}]
+                       "hideValue": o.has("hide-value")}]
     spec["buttons"] = ok_cancel(o) + extra_buttons(o)
 
     def on_event(e):
-        if e["event"] == "change":
+        if e["event"] == "change" and o.has("print-partial"):
             print(round(e["value"]), flush=True)
     return run_dialog(spec, o, lambda v: print(round(v["value"])), timeout_output=True, on_event=on_event)
 
