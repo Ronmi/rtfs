@@ -18,7 +18,7 @@ A generic UI toolkit over QuickShell IPC, the zenity adapter on top of it, and t
 - `modal`: `DialogModal.qml`, dimmed overlay, dark theme, queued one at a time.
 - `file`: `DialogFile.qml` runs `scripts/rtfs-portal` (xdg-desktop-portal file chooser; spec title/save/directory/multiple/filename/filters[{name,patterns}]/timeout → `values.paths`). A future own chooser replaces only this file.
 - `osd`: goes to the `Osd` singleton ([osd.md](osd.md)); one at a time, a new one replaces the old (old request ends with reason `replaced`); the client waits until it disappears.
-- Fields `Field<Type>.qml` (base `DialogField.qml`): entry, number, text, label, check, list, scale, calendar, color, font, progress, image, icons (incl. app picker), drop, button. `FieldLabel` `tone: "error"` = red glyph + bold text (no red text color is readable on dark panels).
+- Fields `Field<Type>.qml` (base `DialogField.qml`): entry, number, text, label, check, list, scale, calendar, color, font, progress, image, icons (incl. app picker), drop, button. `FieldLabel` `tone: "error"` = red glyph + bold text (no red text color is readable on dark panels). `entry` and editable `text` fields can carry a mic button (spec `voice`, `voiceIntent`), and container `voice` records directly (`rtfs-ui voice`); both in [voice.md](voice.md).
 - Colors: components use only role names from `Theme.dialogDark`/`Theme.dialogLight` (passed as `theme`), never `Colors`. Window = light, modal/ConfirmDialog/PolkitDialog = dark.
 - Single-line inputs (`DialogInput`) strip `\r`/`\n` on every change. Tab moves focus between fields (`FieldText` moves focus instead of inserting a tab).
 

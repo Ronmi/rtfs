@@ -125,12 +125,15 @@ Singleton {
     IpcHandler {
         target: "osk"
 
+        // @ipc public: 打開或關閉螢幕鍵盤
         function toggle(): void {
             root.toggle();
         }
+        // @ipc public: 打開螢幕鍵盤
         function open(): void {
             root.shown = true;
         }
+        // @ipc public: 關閉螢幕鍵盤
         function close(): void {
             root.shown = false;
         }

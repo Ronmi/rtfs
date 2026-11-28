@@ -21,6 +21,16 @@ Singleton {
     readonly property ShellScreen barScreen: Quickshell.screens.find(s => s.name === Config.bar.output)
         ?? Quickshell.screens[0] ?? null
 
+    // 重新啟動整個 shell（更新 rtfs 或 QuickShell 之後；熱重載不會載入新的 QML 型別，也換不了 qs 本身）。
+    // 由 scripts/rtfs-restart 做；經由 niri spawn 執行，shell 結束時它不會跟著被收掉，新的 shell 也拿到 niri 的環境。
+    // 鎖定中不做：鎖定畫面的 qs 結束後只能從終端機或 TTY 重新啟動（docs/development.md）。
+    function restart() {
+        if (LockScreen.locked)
+            return false;
+        Quickshell.execDetached(["niri", "msg", "action", "spawn", "--", Quickshell.shellDir + "/../scripts/rtfs-restart"]);
+        return true;
+    }
+
     FileView {
         path: Quickshell.env("XDG_RUNTIME_DIR") + "/rtfs-tablet-mode"
         // 沒反折過時檔案不存在，是正常情況。
@@ -31,11 +41,17 @@ Singleton {
     IpcHandler {
         target: "shell"
 
+        // @ipc internal: 給 niri 的平板模式開關事件用；從其他地方設定會跟硬體的實際狀態不一致
         function setTabletMode(on: bool): void {
             root.tabletMode = on;
         }
+        // @ipc public: 目前是否為平板模式（true／false）
         function getTabletMode(): bool {
             return root.tabletMode;
+        }
+        // @ipc public: 重新啟動 shell（更新 rtfs 或 QuickShell 套件之後用；開著的對話框、錄音會關掉；鎖定時不做，回傳 false）
+        function restart(): bool {
+            return root.restart();
         }
     }
 }

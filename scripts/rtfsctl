@@ -1,0 +1,103 @@
+#!/usr/bin/python3 -I
+"""rtfsctl：從命令列控制執行中的 rtfs，給腳本與 AI 助理用。
+
+用法：
+  rtfsctl                         列出所有指令與說明（同 --help）
+  rtfsctl <對象> [--help]         只列出這個對象的指令
+  rtfsctl <對象> <動作> [參數...] 執行；有回傳值的印到 stdout
+
+指令列表在執行時從 shell/*.qml 的 IpcHandler 讀出來，只列出標了 `// @ipc public:` 的函式
+（規則見 scripts/rtfs_ipc.py），所以不會跟 shell 不一致。實際呼叫用 `qs ipc call`；呼叫前先檢查
+參數，再用 `qs ipc show` 確認執行中的 rtfs 有這個函式，因為 `qs ipc call` 找不到 target 或函式時
+也是 exit 0。
+
+exit code：0 成功；2 指令或參數錯誤；3 rtfs 沒有在執行，或執行中的版本沒有這個指令。
+"""
+
+import os
+import subprocess
+import sys
+
+# 腳本目錄不一定在 sys.path（python3 -I、從 /usr/bin 的 symlink 執行），自己加。
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import rtfs_ipc  # noqa: E402
+from rtfs_i18n import tr  # noqa: E402
+
+
+def usage_line(e):
+    args = " ".join(f"<{n}: {t}>" for n, t in e.params)
+    left = f"  {e.name}" + (f" {args}" if args else "")
+    if e.returns != "void":
+        left += f" → {e.returns}"
+    return f"{left:<34} {tr(e.desc)}" if len(left) < 34 else f"{left}\n{'':<35}{tr(e.desc)}"
+
+
+def print_help(entries, target=None, out=sys.stdout):
+    if target is None:
+        print(tr("用法：rtfsctl <對象> <動作> [參數...]"), file=out)
+        print(tr("從命令列控制執行中的 rtfs。exit code：0 成功；2 指令或參數錯誤；3 rtfs 沒有在執行，或執行中的版本沒有這個指令。"), file=out)
+        print(file=out)
+    for t in sorted({e.target for e in entries} if target is None else [target]):
+        print(t, file=out)
+        for e in entries:
+            if e.target == t:
+                print(usage_line(e), file=out)
+
+
+def fail(code, msg):
+    print("rtfsctl: " + msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def check_arg(value, typ):
+    if typ == "int":
+        int(value)
+    elif typ == "real":
+        float(value)
+    elif typ == "bool" and value not in ("true", "false"):
+        raise ValueError
+
+
+def main(argv):
+    entries, _ = rtfs_ipc.load()  # ipc-lint reports the errors; here unannotated entries just stay hidden
+    public = [e for e in entries if e.visibility == "public" and e.kind == "function"]
+    targets = {e.target for e in public}
+
+    if not argv or argv[0] in ("-h", "--help"):
+        print_help(public)
+        return 0
+    target = argv[0]
+    if target not in targets:
+        fail(2, tr("沒有這個對象：%1（rtfsctl --help 列出所有指令）", target))
+    if len(argv) == 1 or argv[1] in ("-h", "--help"):
+        print_help(public, target)
+        return 0
+    entry = next((e for e in public if e.target == target and e.name == argv[1]), None)
+    if entry is None:
+        print_help(public, target, out=sys.stderr)
+        fail(2, tr("%1 沒有這個動作：%2", target, argv[1]))
+
+    args = argv[2:]
+    if len(args) != len(entry.params):
+        print(usage_line(entry), file=sys.stderr)
+        fail(2, tr("%1 %2 需要 %3 個參數，收到 %4 個", target, entry.name, len(entry.params), len(args)))
+    for value, (name, typ) in zip(args, entry.params):
+        try:
+            check_arg(value, typ)
+        except ValueError:
+            fail(2, tr("參數 %1 必須是 %2：%3", name, typ, value))
+
+    live = rtfs_ipc.live_show()
+    if live is None:
+        fail(3, tr("rtfs 沒有在執行（或正在重新載入）"))
+    if entry.signature() not in live.get(target, set()):
+        fail(3, tr("執行中的 rtfs 沒有 %1 %2（版本不同？重新啟動 rtfs 試試）", target, entry.name))
+
+    r = subprocess.run(["qs", "ipc", "call", "--", target, entry.name, *args])
+    if r.returncode != 0:
+        fail(3, tr("qs ipc call 失敗（exit %1）", r.returncode))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

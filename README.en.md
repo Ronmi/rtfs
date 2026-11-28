@@ -38,11 +38,11 @@ pays me for saying this.
 ## What's in it
 
 - **Bar** with eight blocks in member colors (in TWICE's age order from the right):
-  system menu, wireless, on-screen keyboard, tray, clock, network, temperature, workspaces.
+  system menu, wireless, on-screen keyboard + voice input, tray, clock, network, temperature, workspaces.
   A compact layout kicks in when the screen is rotated to portrait.
 - **System menu** in the style of GNOME quick settings: volume and audio devices, brightness,
   media controls (MPRIS), keep-awake, screen mirroring, wallpaper rotation, auto-rotate,
-  batteries, screenshots, power actions. Microphone/camera privacy indicators on the bar.
+  batteries, screenshots, power actions (including restarting the shell after an upgrade). Microphone/camera privacy indicators on the bar.
   Plugging into a combo jack asks (by notification) whether it is headphones or a headset, like GNOME.
 - **Notifications**: banners and a notification center (grouping, do-not-disturb, actions, inline reply).
 - **Launcher**: full-screen, paged app grid, also usable by touch in tablet mode; the search box doubles as a calculator (Enter copies the result).
@@ -50,8 +50,10 @@ pays me for saying this.
 - **OSD** for volume, mute, microphone and brightness.
 - **Wallpaper** rotation with transitions; portrait screens get portrait images (detected by aspect ratio, EXIF-aware), with a blurred backdrop when an image does not match the screen.
 - **On-screen keyboard** (full laptop layout with an Fn layer for Home/End/PgUp/PgDn/Insert) for tablet mode, plus **auto-rotation** of the built-in panel.
+- **Voice input** (speech to text through the separate rtfs-voice-input package): a panel from the bar or a hotkey that types the result into the focused program, a mic button on the launcher's search box and on dialog text fields, and `rtfs-ui voice` for scripts and AI assistants. Without rtfs-voice-input the voice buttons stay hidden.
 - **polkit agent** and a **pinentry** for gpg.
 - **Dialog toolkit** `rtfs-ui`, with a zenity-compatible adapter (`rtfs-zenity`) and `rtfs-pinentry`.
+- **`rtfsctl`**: command-line control of the running shell for scripts and AI assistants (lock, launcher, wallpaper, notifications, …); `rtfsctl --help` lists what it can do.
 - **Settings window** for `~/.config/rtfs/config.yaml` (all options: [config.example.yaml](config.example.yaml)).
 - **One palette for the whole desktop**: `theme/palette.sh` also generates GTK 3/4 CSS,
   a qt6ct color scheme and niri window borders.

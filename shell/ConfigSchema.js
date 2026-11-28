@@ -346,6 +346,35 @@ var schema =
       }
     }
   },
+  "voice": {
+    "label": "語音輸入",
+    "desc": "錄音與辨識由 rtfs-voice-input 負責（要另外安裝並啟用一個 daemon）；後端、模型在那邊設定。",
+    "items": {
+      "command": {
+        "type": "string",
+        "default": "rtfs-voice-input",
+        "label": "指令",
+        "desc": "rtfs-voice-input 的路徑或指令名稱，可以帶參數（用空白分開）。"
+      },
+      "intents": {
+        "type": "list",
+        "default": [],
+        "label": "額外的情境",
+        "desc": "語音輸入面板上除了「一般」「啟動器」之外可以選的情境（intent），一行一個。會原樣傳給 rtfs-voice-input，由它的後端決定怎麼用。"
+      },
+      "fieldButton": {
+        "type": "enum",
+        "default": "tablet",
+        "label": "對話框輸入框上的麥克風",
+        "desc": "rtfs-ui 對話框的輸入框（密碼和不能編輯的除外）上要不要有麥克風按鈕，按一下直接錄音。程式在 spec 裡指定 voice 時照程式的；啟動器的搜尋框一律有。",
+        "choices": [
+          { "value": "always", "label": "一律顯示" },
+          { "value": "tablet", "label": "只在平板模式" },
+          { "value": "never", "label": "不顯示" }
+        ]
+      }
+    }
+  },
   "user": {
     "label": "使用者",
     "items": {

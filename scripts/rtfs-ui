@@ -4,7 +4,7 @@
 用法：
   rtfs-ui 子命令 [選項...]
       命令列模式，給 script 用：info、warning、error、question、entry、password、list、text、scale、
-      number、calendar、color、font、progress、file、osd。結果印成純文字、用 exit code 表示按了什麼，
+      number、calendar、color、font、progress、file、osd、voice。結果印成純文字、用 exit code 表示按了什麼，
       見 `rtfs-ui --help` 與 cli_parser()。以下是 JSON 模式。
   rtfs-ui SPEC_JSON   或   rtfs-ui < spec.json
       顯示後等使用者操作，印出一行最終結果 JSON。
@@ -22,6 +22,8 @@ spec（全部欄位都可省略）：
              filters、timeout，見 shell/DialogFile.qml 開頭；values 是 {paths: [...]}）
              | "osd"（短暫的螢幕提示，不能操作；新的取代舊的。只看 icon、glyph、text、value、showValue、
              position、timeout，見 shell/Osd.qml 開頭）
+             | "voice"（呼叫就開始錄音，錄音中在畫面上顯示提示條；只看 intent、target、window，
+             見下方「voice」）
   title      標題（也是視窗標題）      text   內文
   markup     內文是 markup（Qt StyledText，大致相容 Pango 的 <b>/<i>/<u>/<br>/<span>）
   wrap       false：內文不換行          ellipsize  內文超出寬度時用「…」省略
@@ -52,6 +54,16 @@ update（patch）：
   change：使用者改了有值的 field 就送（value 是新值）；entry／text／number 停手 300 ms 才送一次。
           密碼輸入框不送。初始值和 update 造成的改變不送。
   其他：button 的 click（value null）、drop、list／icons 的 activate。
+
+voice（container "voice"）：
+  intent   情境，原樣傳給 rtfs-voice-input（省略是一般）
+  target   辨識結果還要送到哪裡（文字一律放在結果的 values.text）：
+           caller（預設，只回傳）| focused（打字到辨識結束時聚焦的地方）| clipboard（放進剪貼簿）
+           | window（打字到 window 指定的 niri 視窗 id，會先把焦點移過去；視窗不見了就改放剪貼簿）
+  最終結果的 reason：done | clipboard（window 不見了，改放剪貼簿）| empty（沒聽到內容）| canceled（提示條的取消、
+  熱鍵、狀態列）| busy（已經有別的錄音，或語音面板開著）。後端出錯時跟其他錯誤一樣印到 stderr、exit 2。
+  中途事件：{"event": "state", "value": "recording"|"transcribing"}、{"event": "partial", "value": 即時辨識結果}。
+  update 只認得 {"stop": true}（停止錄音、開始辨識）；{"close": true} 或被中斷是取消。
 
 IPC 流程：先開 `qs ipc listen ui ready`，用 ping 確認 listen 收得到，再 open。
 ready signal 只送「<id>」（那個請求有新訊息），內容用 `qs ipc call ui take <id> <token>` 取回
@@ -426,6 +438,23 @@ def cmd_file(args):
     return spec, output
 
 
+def cmd_voice(args):
+    spec = {"container": "voice"}
+    if args.intent:
+        spec["intent"] = args.intent
+    if args.window is not None:
+        spec["target"], spec["window"] = "window", args.window
+    elif args.focused:
+        spec["target"] = "focused"
+    elif args.clipboard:
+        spec["target"] = "clipboard"
+    return spec, lambda v: print(v.get("text", ""))
+
+
+# voice 的 reason → exit code（其他子命令照原本的規則）。
+VOICE_EXIT = {"done": EXIT_OK, "clipboard": 6, "empty": 3, "busy": 4, "canceled": EXIT_CANCEL}
+
+
 def cmd_osd(args):
     spec = {"container": "osd"}
     for k in ("icon", "glyph", "text", "value", "position", "timeout"):
@@ -556,6 +585,20 @@ def cli_parser():
                                            "bottom-left", "bottom", "bottom-right"])
     sp.add_argument("--timeout", type=float, metavar=tr("秒"), help=tr("顯示多久（預設見設定 osd.timeout）"))
     sp.add_argument("--json", action="store_true", help=tr("印出完整的結果 JSON"))
+
+    # voice 不是對話框，不吃共用選項。
+    sp = sub.add_parser("voice", help=tr("語音輸入：馬上開始錄音，印出辨識結果"),
+                        formatter_class=raw, description=tr("""語音輸入：馬上開始錄音（畫面上會出現提示條，按停止或講完後辨識），印出辨識結果。
+預設只印出結果；--window、--focused、--clipboard 會另外把結果打字或放進剪貼簿（結果照樣印出）。
+exit code：0 完成；1 取消（提示條的取消、熱鍵、狀態列）；2 錯誤（訊息在 stderr）；3 沒聽到內容；
+4 忙碌（已經有別的錄音，或語音面板開著）；6 --window 的視窗已經關閉，改放剪貼簿；130 被中斷（同時取消錄音）。"""))
+    sp.set_defaults(func=cmd_voice)
+    sp.add_argument("--intent", metavar=tr("情境"), help=tr("情境，原樣傳給 rtfs-voice-input（預設是一般）"))
+    g = sp.add_mutually_exclusive_group()
+    g.add_argument("--window", type=int, metavar="ID", help=tr("打字到這個 niri 視窗（會先把焦點移過去）"))
+    g.add_argument("--focused", action="store_true", help=tr("打字到辨識結束時聚焦的地方"))
+    g.add_argument("--clipboard", action="store_true", help=tr("放進剪貼簿"))
+    sp.add_argument("--json", action="store_true", help=tr("印出完整的結果 JSON"))
     return p
 
 
@@ -566,7 +609,7 @@ def cli_main(argv):
     except (UiError, OSError) as e:
         print(f"rtfs-ui: {e}", file=sys.stderr)
         return EXIT_ERROR
-    if args.cmd not in ("osd", "file"):
+    if args.cmd not in ("osd", "file", "voice"):
         spec["title"] = args.title if args.title is not None else DEFAULT_TITLES[args.cmd]
         icon = args.icon or (args.cmd if args.cmd in ("info", "warning", "error", "question") else None)
         for k, v in (("text", args.text), ("icon", icon), ("width", args.width),
@@ -586,6 +629,13 @@ def cli_main(argv):
         return 130
 
     button, reason = result.get("button"), result.get("reason")
+    if args.cmd == "voice":
+        code = VOICE_EXIT.get(reason, EXIT_ERROR)
+        if args.json:
+            emit(result)
+        elif reason in ("done", "clipboard"):
+            output(result.get("values", {}))
+        return code
     if args.cmd == "osd" or reason == "closed":
         code = EXIT_OK
     elif reason == "timeout":

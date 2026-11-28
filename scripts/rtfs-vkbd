@@ -15,6 +15,10 @@ QuickShell 沒有 virtual-keyboard 協定可用，所以由這裡當一個小 Wa
   press <keycode>
   release <keycode>
 錯誤訊息寫到 stderr，連不上 compositor 或缺協定時以非 0 結束。
+
+--keymap-fd N：改用 fd N 裡的 xkb keymap（文字格式、結尾有 NUL），keycode 照那份 keymap 解讀。
+給 rtfs-type 打任意 Unicode 文字用（每個字對應一個 keycode）；螢幕鍵盤不用它。
+stdin 結束時先跟 compositor 來回確認一次（wl_display.sync）再結束，確定送出的鍵都已經被處理。
 """
 import array
 import os
@@ -84,7 +88,20 @@ def pack_string(s):
     return struct.pack("=I", len(b)) + b + b"\0" * (-len(b) % 4)
 
 
+def roundtrip(wl):
+    """wl_display.sync 等到 done：compositor 依序處理請求，收到 done 代表前面的鍵都處理過了。"""
+    callback = wl.new_id()
+    wl.send(WL_DISPLAY, 0, struct.pack("=I", callback))
+    while not any(obj == callback and opcode == 0 for obj, opcode, _ in wl.read_events()):
+        pass
+
+
 def main():
+    keymap_fd = None
+    if sys.argv[1:2] == ["--keymap-fd"] and len(sys.argv) == 3 and sys.argv[2].isdigit():
+        keymap_fd = int(sys.argv[2])
+    elif len(sys.argv) > 1:
+        sys.exit("rtfs-vkbd: usage: rtfs-vkbd [--keymap-fd N]")
     wl = Wayland()
 
     # 列出 globals，再用 sync 等到列完。
@@ -117,9 +134,14 @@ def main():
     manager = bind("zwp_virtual_keyboard_manager_v1", 1)
     keyboard = wl.new_id()
     wl.send(manager, 0, struct.pack("=II", seat, keyboard))  # create_virtual_keyboard
-    # keymap(format=no_keymap, fd, size=0)：協定仍要求一個 fd，給 /dev/null（fd 不佔訊息內容）。
-    with open(os.devnull, "rb") as null:
-        wl.send(keyboard, 0, struct.pack("=II", 0, 0), fds=[null.fileno()])
+    if keymap_fd is not None:
+        # keymap(format=xkb_v1, fd, size)：size 包含結尾的 NUL。
+        wl.send(keyboard, 0, struct.pack("=II", 1, os.fstat(keymap_fd).st_size), fds=[keymap_fd])
+        os.close(keymap_fd)
+    else:
+        # keymap(format=no_keymap, fd, size=0)：協定仍要求一個 fd，給 /dev/null（fd 不佔訊息內容）。
+        with open(os.devnull, "rb") as null:
+            wl.send(keyboard, 0, struct.pack("=II", 0, 0), fds=[null.fileno()])
 
     start = time.monotonic()
     stdin = sys.stdin.buffer
@@ -131,6 +153,7 @@ def main():
         if stdin in ready:
             chunk = os.read(stdin.fileno(), 4096)
             if not chunk:
+                roundtrip(wl)
                 return
             pending += chunk
             *lines, pending = pending.split(b"\n")

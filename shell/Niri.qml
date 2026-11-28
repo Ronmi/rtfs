@@ -17,6 +17,8 @@ Singleton {
     property bool overviewOpen: false
     // niri IPC 的 Window 物件（id、app_id、title、workspace_id…）。
     property var windows: []
+    // 有鍵盤焦點的視窗；焦點在 layer surface（啟動器、對話框、quick-access-terminal）上時是 null。
+    readonly property var focusedWindow: windows.find(w => w.is_focused) ?? null
 
     readonly property string socketPath: Quickshell.env("NIRI_SOCKET") ?? ""
 
@@ -82,6 +84,11 @@ Singleton {
         } else if (msg.WindowClosed) {
             const id = msg.WindowClosed.id;
             windows = windows.filter(w => w.id !== id);
+        } else if (msg.WindowFocusChanged) {
+            // id 是 null 表示鍵盤焦點不在任何視窗上（例如在 layer surface 上）。
+            const id = msg.WindowFocusChanged.id;
+            windows = windows.map(w => w.is_focused === (w.id === id) ? w
+                : Object.assign({}, w, { is_focused: w.id === id }));
         }
         // 其他事件（鍵盤配置…）目前用不到。
     }

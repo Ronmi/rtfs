@@ -29,9 +29,11 @@ Singleton {
     IpcHandler {
         target: "settings"
 
+        // @ipc public: 打開設定視窗
         function open(): void {
             root.open();
         }
+        // @ipc public: 關閉設定視窗
         function close(): void {
             root.close();
         }

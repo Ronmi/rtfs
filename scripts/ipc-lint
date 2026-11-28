@@ -1,0 +1,56 @@
+#!/usr/bin/python3 -I
+"""Check that every IpcHandler function and signal in shell/*.qml is annotated for rtfsctl.
+
+Rules (see scripts/rtfs_ipc.py): a `// @ipc public: …` or `// @ipc internal: …` line in the
+comment block right above each declaration, typed parameters and return values, unique
+target/name pairs. When a QuickShell instance runs, the parsed list must also match its
+`qs ipc show` exactly, which catches declarations the line-based parser missed.
+
+Usage: scripts/ipc-lint [--index]
+  --index  check the staged files (pre-commit hook) and skip the live comparison, since the
+           running instance reflects the work tree, not the index.
+Exit 1 on any problem.
+"""
+
+import argparse
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import rtfs_ipc  # noqa: E402
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Check the @ipc annotations in shell/*.qml")
+    ap.add_argument("--index", action="store_true", help="check staged files, no live comparison")
+    args = ap.parse_args()
+
+    entries, errors = rtfs_ipc.load(rtfs_ipc.read_index() if args.index else None)
+
+    if not args.index:
+        live = rtfs_ipc.live_show()
+        if live is None:
+            print("ipc-lint: no running QuickShell instance (or it is reloading), skipped the live comparison", file=sys.stderr)
+        else:
+            static = {}
+            for e in entries:
+                static.setdefault(e.target, set()).add(e.signature())
+            for target in sorted(set(static) | set(live)):
+                for sig in sorted(live.get(target, set()) - static.get(target, set())):
+                    errors.append(f"live instance has '{target}: {sig}' that the parser did not find "
+                                  f"(or the running shell is not this work tree)")
+                for sig in sorted(static.get(target, set()) - live.get(target, set())):
+                    errors.append(f"parsed '{target}: {sig}' is not registered in the live instance "
+                                  f"(not reloaded yet, or QuickShell rejected it)")
+
+    for err in errors:
+        print(err, file=sys.stderr)
+    if errors:
+        return 1
+    public = sum(e.visibility == "public" for e in entries)
+    print(f"ipc-lint: {len(entries)} IPC entries OK ({public} public)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,7 +1,8 @@
 // 多行文字 field（zenity --text-info、kdialog --textbox／--textinputbox、詳細資訊）。
 // spec：text、editable（值才會放進結果）、monospace、font（{family, size, bold, italic}）、
 // html（Qt rich text 子集，不跑 JS、不載入外部資源）、wrap（預設 true）、autoScroll（追加時捲到最後）、
-// collapsed（先收合，點標題列展開；collapseLabel 是標題文字）。
+// collapsed（先收合，點標題列展開；collapseLabel 是標題文字）、voice（可編輯時要不要麥克風按鈕，
+// 省略時照設定 voice.fieldButton）、voiceIntent（麥克風錄音時的情境，省略是一般）。
 // append(str)：從 update 的 { fields: { id: { append } } } 呼叫，持續追加文字（例如 stdin 串流）。
 // 可編輯時 Enter 是換行，Ctrl+Enter 才觸發預設按鈕。
 import QtQuick
@@ -134,6 +135,17 @@ DialogField {
                     }
                 }
             }
+        }
+        // 麥克風放右下角，不擋到捲軸；結果插在游標位置。
+        VoiceButton {
+            visible: root.editable && Voice.fieldButtonShown(root.field.voice)
+            theme: root.theme
+            intent: root.field.voiceIntent ?? ""
+            insert: text => edit.insert(edit.cursorPosition, text)
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.rightMargin: 18
+            anchors.bottomMargin: 6
         }
         DialogScrollBar {
             theme: root.theme

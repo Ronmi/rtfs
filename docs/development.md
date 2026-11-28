@@ -5,7 +5,7 @@ How to run, check and test rtfs while working on it. Parts marked *(author)* des
 ## Branches *(author)*
 
 - `master` is always releasable. Fixes and finished features are committed there; release tags are cut from it.
-- Experimental work that should not ship yet lives on its own branch and is rebased onto `master` (`git rebase master <branch>`) after every `master` commit. Currently: `voice` (voice input; why it waits: `INTENT.md` 定位).
+- Experimental work that should not ship yet lives on its own branch and is rebased onto `master` (`git rebase master <branch>`) after every `master` commit. Currently none (`voice` was merged on 2026-11-29).
 - The running shell follows the checked-out branch (`~/.config/quickshell` points at this working tree's `shell/`), so switching branches reloads it.
 
 ## QuickShell install *(author)*
@@ -18,7 +18,7 @@ How to run, check and test rtfs while working on it. Parts marked *(author)* des
 
 ## Running the shell
 
-- niri spawns `qs -n` at login (niri project config). Restart by hand with `qs kill; niri msg action spawn -- qs -n`, so the instance is owned by niri (gets niri's `environment`), not by an agent's shell; `-n` refuses a duplicate instance.
+- niri spawns `qs -n` at login (niri project config). Restart with `scripts/rtfs-restart` (or `rtfsctl shell restart`): it waits for the old instance to be gone and spawns the same argv through niri, so the instance gets niri's `environment`, not an agent's shell's. By hand: `qs kill`, wait until `qs list` shows nothing, then `niri msg action spawn -- qs -n` (`-n` refuses a duplicate instance; spawning too early silently starts nothing, seen 2026-11-29).
 - After any restart, check `qs list` shows exactly one instance: `qs kill` sometimes leaves a restarted instance behind, sometimes nothing. Remove an extra one with `qs kill -i <id>`.
 - Wait a few seconds after saving before `qs kill`: killing during a hot reload can crash qs on shutdown.
 - To see a Qt logging category, restart with it enabled: `qs kill; niri msg action spawn -- env QT_LOGGING_RULES='<cat>.debug=true' qs -n`, then restart normally. Never leave `qt.qpa.wayland.textinput` on: it logs field contents, passwords included (debug it only with fake text in `lock preview`, then restart without it and delete that instance's `/run/user/$UID/quickshell/by-id/<id>/`).
@@ -32,6 +32,8 @@ How to run, check and test rtfs while working on it. Parts marked *(author)* des
 - **Windowless test**: put a `shell.qml` with `import QtQuick` / `import Quickshell` and `ShellRoot { Component.onCompleted: { console.log(...); Qt.quit() } }` (plus copies of the files under test) in a scratch dir, run `timeout 15 qs -p <dir>`, grep the output for `ERROR` and the log line. Use it to check new QML (especially generated files) before asking the user to look at anything. `timeout 5 qs -p shell/` checks the real config reaches "Configuration Loaded", but it starts a second instance with real windows; prefer the hot-reloading running instance.
 - Settings without touching the real config: windowless `qs -p` with `XDG_CONFIG_HOME` pointing at a scratch dir.
 - Scripts that talk to `qs ipc` reach the live instance and show real dialogs (`QS_CONFIG_PATH` does not isolate them). To test the no-instance path, put a fake `qs` first on `PATH`.
+
+- IPC annotations: `scripts/ipc-lint` (needed for every IpcHandler change; see [core.md](components/core.md#ipc-and-rtfsctl)). The pre-commit hook runs `ipc-lint --index`; enable it once per clone with `git config core.hooksPath .githooks`. The release workflow runs it too.
 
 ## Looking at the screen
 

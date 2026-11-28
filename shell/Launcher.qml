@@ -207,8 +207,18 @@ Singleton {
     IpcHandler {
         target: "launcher"
 
+        // @ipc public: 打開或關閉應用程式啟動器
         function toggle(): void {
             root.toggle();
+        }
+        // @ipc public: 打開應用程式啟動器（在聚焦的螢幕上）
+        function open(): void {
+            if (!root.shown)
+                root.open();
+        }
+        // @ipc public: 關閉應用程式啟動器
+        function close(): void {
+            root.close();
         }
     }
 
@@ -306,7 +316,7 @@ Singleton {
                     id: search
                     anchors.fill: parent
                     anchors.leftMargin: 48
-                    anchors.rightMargin: 18
+                    anchors.rightMargin: 18 + (launcherMic.visible ? launcherMic.width : 0)
                     verticalAlignment: TextInput.AlignVCenter
                     clip: true
                     color: Colors.shellFg
@@ -400,6 +410,18 @@ Singleton {
                         color: Colors.shellDim
                         font: search.font
                     }
+                }
+
+                // 麥克風：有語音指令時搜尋框一律有（INTENT.md「語音輸入」）；結果插在游標位置，跟打字一樣觸發搜尋。
+                VoiceButton {
+                    id: launcherMic
+                    visible: Voice.available
+                    theme: Theme.dialogDark
+                    intent: "launcher"
+                    insert: text => search.insert(search.cursorPosition, text)
+                    anchors.right: parent.right
+                    anchors.rightMargin: 6
+                    anchors.verticalCenter: parent.verticalCenter
                 }
             }
 

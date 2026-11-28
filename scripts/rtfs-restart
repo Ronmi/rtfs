@@ -1,0 +1,114 @@
+#!/usr/bin/python3 -I
+"""rtfs-restart：重新啟動這份 rtfs shell（QuickShell），給更新 rtfs 或 QuickShell 的套件之後用。
+
+用法：rtfs-restart
+  系統選單的「其他 → 重新啟動 shell」和 `rtfsctl shell restart` 會經由 `niri msg action spawn` 執行它，
+  這樣 shell 結束時它不會跟著被收掉；在終端機直接執行也可以。
+
+做法：
+1. 從 `qs list --all` 找出設定檔就是這份 shell（同目錄的 ../shell/shell.qml，比對 realpath）的 instance，
+   從 /proc/<pid>/cmdline 記下它當初的啟動參數（套件和開發環境的啟動方式不一定一樣）。
+2. `qs kill --pid` 每一個，等程序結束，而且不再被列出：QuickShell 有時會在 kill 之後換個 id 自己重新啟動，
+   那個也要收掉（docs/research/quickshell.md）。
+3. 用 `niri msg action spawn` 照原本的參數啟動，新的 shell 才會拿到 niri 的環境；等到剛好一個 instance，
+   多出來的收掉。沒有在執行的 instance 時，用 `qs -n -p <shell 目錄>` 啟動。
+
+輸出：進度與錯誤印到 stderr。exit code：0 完成；1 失敗（舊的收不掉、新的沒起來）。
+"""
+import os
+import re
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from rtfs_i18n import tr  # noqa: E402
+
+SHELL_DIR = os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "shell"))
+SHELL_QML = os.path.join(SHELL_DIR, "shell.qml")
+
+
+def say(msg):
+    print(f"rtfs-restart: {msg}", file=sys.stderr)
+
+
+def instances():
+    """這份 shell 的 instance：[(pid, launch 行)]。"""
+    try:
+        out = subprocess.run(["qs", "list", "--all"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    found = []
+    for block in re.split(r"^Instance ", out, flags=re.M)[1:]:
+        pid = re.search(r"Process ID: (\d+)", block)
+        path = re.search(r"Config path: (.+)", block)
+        if pid and path and os.path.realpath(path.group(1).strip()) == SHELL_QML:
+            found.append(int(pid.group(1)))
+    return found
+
+
+def cmdline(pid):
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            return [a.decode() for a in f.read().split(b"\0") if a]
+    except OSError:
+        return None
+
+
+def alive(pid):
+    return os.path.exists(f"/proc/{pid}")
+
+
+def wait(cond, seconds):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if cond():
+            return True
+        time.sleep(0.2)
+    return cond()
+
+
+def stop_all():
+    """收掉所有 instance（包括 kill 之後自己冒出來的）；回傳成不成功。"""
+    for _ in range(5):
+        pids = instances()
+        if not pids:
+            # 冒出來的 instance 通常在一兩秒內出現；多等一下再確定。
+            if not wait(lambda: bool(instances()), 1.5):
+                return True
+            continue
+        for pid in pids:
+            subprocess.run(["qs", "kill", "--pid", str(pid)], capture_output=True, timeout=5)
+        if not wait(lambda: not any(alive(p) for p in pids), 5):
+            for pid in pids:
+                if alive(pid):
+                    say(tr("程序 %1 沒有結束，改送 SIGTERM", pid))
+                    try:
+                        os.kill(pid, 15)
+                    except ProcessLookupError:
+                        pass
+            wait(lambda: not any(alive(p) for p in pids), 3)
+    return not instances()
+
+
+def main():
+    old = instances()
+    argv = next((a for a in (cmdline(p) for p in old) if a), None) or ["qs", "-n", "-p", SHELL_DIR]
+    if not stop_all():
+        say(tr("舊的 shell 收不掉，沒有重新啟動"))
+        return 1
+    subprocess.run(["niri", "msg", "action", "spawn", "--", *argv], timeout=5)
+    if not wait(lambda: bool(instances()), 15):
+        say(tr("新的 shell 沒有啟動：%1", " ".join(argv)))
+        return 1
+    # 偶爾會多一個（舊的被 QuickShell 自己重新啟動，剛好跟新的同時出現）：留下 PID 最大的。
+    time.sleep(1.5)
+    pids = sorted(instances())
+    for pid in pids[:-1]:
+        say(tr("多了一個 shell（程序 %1），收掉", pid))
+        subprocess.run(["qs", "kill", "--pid", str(pid)], capture_output=True, timeout=5)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

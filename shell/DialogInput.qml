@@ -15,6 +15,8 @@ Rectangle {
     property bool password: false
     property bool readOnly: false
     property var keyHandler: null
+    // 右邊留給按鈕（下拉箭頭、麥克風）的寬度，文字不會跑到按鈕底下。
+    property int rightInset: 0
 
     implicitWidth: 240
     implicitHeight: 42
@@ -38,7 +40,7 @@ Rectangle {
         id: input
         anchors.fill: parent
         anchors.leftMargin: root.glyph !== "" ? 40 : 14
-        anchors.rightMargin: 14
+        anchors.rightMargin: 14 + root.rightInset
         verticalAlignment: TextInput.AlignVCenter
         clip: true
         readOnly: root.readOnly

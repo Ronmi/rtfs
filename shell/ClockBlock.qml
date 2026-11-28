@@ -66,6 +66,9 @@ Rectangle {
         function onToggleCenterRequested() {
             popup.visible = !popup.visible;
         }
+        function onCenterRequested(shown) {
+            popup.visible = shown;
+        }
     }
 
     ClockPopup {

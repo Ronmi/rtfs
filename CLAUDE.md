@@ -9,7 +9,7 @@ Goals, decisions with their purpose and premise, open work and accepted limitati
 Language follows the audience (trial since 2026-11-27, see `INTENT.md` 文件分工): the user's documents in Chinese; public documents in English, with Chinese counterparts (`README.tw.md`, `INSTALL.tw.md`, `debian/README.Debian`); documents for AI agents in English.
 
 - `INTENT.md` (Chinese, the user's) — why: goals, decisions with purpose and premise, open work, open questions, accepted limitations, non-issues. The only place for the reasons behind a decision.
-- `docs/components/<area>.md` (English, for agents) — how each part works as built, its rules and verification status. Mechanism only: technical reasons (platform constraints) may stay here, but the reasons behind the user's decisions are only linked to `INTENT.md`; platform facts link to `docs/research/`. Areas: `core` (theme, i18n, settings, shared state, niri, power profiles), `bar`, `system-menu` (incl. mirror, screenshot, auto-rotate, privacy, headset prompt), `wireless`, `notifications`, `launcher`, `dialogs` (rtfs-ui, zenity adapter, polkit, pinentry), `osd`, `wallpaper`, `lock-screen`, `osk` (incl. rtfs-type).
+- `docs/components/<area>.md` (English, for agents) — how each part works as built, its rules and verification status. Mechanism only: technical reasons (platform constraints) may stay here, but the reasons behind the user's decisions are only linked to `INTENT.md`; platform facts link to `docs/research/`. Areas: `core` (theme, i18n, settings, shared state, IPC/rtfsctl, niri, power profiles), `bar`, `system-menu` (incl. mirror, screenshot, auto-rotate, privacy, headset prompt), `wireless`, `notifications`, `launcher`, `dialogs` (rtfs-ui, zenity adapter, polkit, pinentry), `osd`, `wallpaper`, `lock-screen`, `osk` (incl. rtfs-type), `voice`.
 - `docs/research/<subject>.md` (English) — facts found about external systems (QuickShell, Qt, niri, the rest of the system), dated, with sources; no decisions.
 - `docs/development.md` — branches, running/checking/testing the shell, safe lock-screen testing. `docs/release.md` — packaging, release, public snapshots.
 - `README.md` (English entry point for AI agents + the important disclaimers), `README.en.md` (public English README), `README.tw.md` (Chinese README for the public, plus the author's own notes in marked places), `INSTALL.en.md`/`INSTALL.tw.md` (install guides: AI-assisted prompt + manual steps + hardware table). Keep disclaimers, requirements, features and install steps consistent across them.
@@ -39,7 +39,7 @@ This repository is public (as-is, no support). If you are an AI agent working fo
 
 - `shell/` — the QuickShell config, entry point `shell/shell.qml`; `~/.config/quickshell` is a symlink to it on the dev machine. Edit here. What each file does: `docs/components/`.
 - `theme/` — `palette.sh` (single color source) and the GTK/Qt/niri files `scripts/theme-gen` generates from it.
-- `scripts/` — runtime helpers the shell runs (`rtfs-*`, Python; run via `Quickshell.shellDir + "/../scripts/..."`; protocols in their docstrings) and dev tools (`theme-gen`, `i18n-update`, `gen-config-example`, `publish-snapshot`). `rtfs-ui`/`rtfs-zenity`/`rtfs-pinentry`/`rtfs-type` are user-facing CLIs.
+- `scripts/` — runtime helpers the shell runs (`rtfs-*`, Python; run via `Quickshell.shellDir + "/../scripts/..."`; protocols in their docstrings) and dev tools (`theme-gen`, `i18n-update`, `gen-config-example`, `ipc-lint`, `publish-snapshot`). `rtfs-ui`/`rtfs-zenity`/`rtfs-pinentry`/`rtfs-type`/`rtfsctl` are user-facing CLIs.
 - `debian/` — packaging (`docs/release.md`). `config.example.yaml` — generated from the settings schema.
 - `docs/`, `INTENT.md`, `memories/` — see Documents.
 - Source trees, build caches and other large, fixed assets live outside this project, because this directory is synced by Syncthing as an off-site backup.
@@ -56,6 +56,7 @@ Data sources — use the first that works, and say why when skipping one:
 Rules that apply across components (details and reasons in the linked docs):
 - Colors only from `Colors` (generated; never hard-code palette colors), dialog colors only from `Theme.dialogDark`/`dialogLight` roles; UI text sizes only as `Theme.fontPx(<px at size 14>)`; every UI string through `I18n.tr()` ([core.md](docs/components/core.md)).
 - Settings: add them to `ConfigSchema.js` and follow the steps in [core.md](docs/components/core.md#settings).
+- Every `IpcHandler` function/signal needs a `// @ipc public:` or `// @ipc internal:` line above it; run `scripts/ipc-lint` ([core.md](docs/components/core.md#ipc-and-rtfsctl)).
 - Never reference `PowerProfiles` outside `PowerProfileState.qml` ([core.md](docs/components/core.md#power-profiles)).
 - Bar: keep the color order, ask before changing it ([bar.md](docs/components/bar.md#blocks-and-colors)).
 - Dialogs inside the shell use the shared `Dialog*` parts, never rtfs-ui/IPC ([dialogs.md](docs/components/dialogs.md)).
@@ -79,7 +80,7 @@ Rules that apply across components (details and reasons in the linked docs):
 ## Working rules
 
 - Record the purpose and the premise behind each decision in `INTENT.md`, not just the decision. When a premise is dropped or changed, search for every decision that rests on it and re-check each one in the same change. A choice with no recorded purpose (including current behavior not listed in `INTENT.md`) is not a requirement: ask before building on it.
-- Branches: `master` is always releasable; experimental features live on their own branch, rebased onto `master` (currently `voice`). Put each commit on the branch it belongs to ([development.md](docs/development.md#branches-author)).
+- Branches: `master` is always releasable; experimental features live on their own branch, rebased onto `master` (currently none). Put each commit on the branch it belongs to ([development.md](docs/development.md#branches-author)).
 - When something is built, changed or verified, update the matching `docs/components/` file (and `INTENT.md` for decisions and open work) in the same change. New facts about external systems go to `docs/research/`.
 - Global rule 6 (token budgets) does NOT apply to this project: the user is testing whether a relaxed budget works better for exploratory work. Rule 10 (checkpoints) still applies.
 - Secrets: `./.env` holds secrets (currently none). Use them only via environment variables; never read, print, grep, copy or otherwise inspect `.env` by any means (including Bash). Never commit it.

@@ -104,7 +104,8 @@ switch-events {
 ```
 
 選用的快捷鍵：`qs ipc call menu toggle`（系統選單；niri 預設把 `Mod+Escape` 綁在
-`toggle-keyboard-shortcuts-inhibit`，想用這個鍵要先把它移走）、`qs ipc call osk toggle`（螢幕鍵盤）。
+`toggle-keyboard-shortcuts-inhibit`，想用這個鍵要先把它移走）、`qs ipc call osk toggle`（螢幕鍵盤）、`qs ipc call voice toggle`（語音輸入面板；錄音與辨識要另外安裝
+rtfs-voice-input 並啟用一個 daemon，放進剪貼簿需要 `wl-clipboard`）。
 
 改完執行 `niri validate`。
 

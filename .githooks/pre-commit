@@ -1,0 +1,4 @@
+#!/bin/sh
+# 啟用：git config core.hooksPath .githooks（見 docs/development.md）。
+# 檢查要 commit 的版本（index），不是 work tree。
+exec "$(git rev-parse --show-toplevel)/scripts/ipc-lint" --index

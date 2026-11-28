@@ -22,6 +22,7 @@ Depends: ${misc:Depends},
          fonts-font-awesome,
          fonts-material-design-icons-iconfont,
 Recommends: niri,
+            rtfs-voice-input,
             xdg-desktop-portal,
             qml6-module-qtquick-effects,
             pinentry-gnome3 | pinentry,
@@ -35,6 +36,7 @@ Recommends: niri,
             pavucontrol,
             alsa-utils,
             pipewire-bin,
+            wl-clipboard,
 Description: Ronmi's Twice Flavored Shell, a QuickShell desktop shell for niri
  rtfs (Ronmi's Twice Flavored Shell) is a personal desktop shell built
  with QuickShell: bar, notifications, launcher, OSD, wallpaper, lock

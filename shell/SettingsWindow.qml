@@ -81,6 +81,22 @@ FloatingWindow {
             return { type: "entry", id: path, label: node.label, text: value };
         }
     }
+    // 語音輸入頁最後加上：找不找得到語音指令（Voice.available），以及重新偵測的按鈕（裝好 rtfs-voice-input 後
+    // 按一下，不必重新啟動 shell）。說明文字用 patch 填入：fieldSpecs 是 binding，在這裡讀 Voice 的屬性
+    // 會讓每次偵測都重建整頁的 fields，改到一半的值就不見了。
+    function voiceStatus() {
+        const cmd = Voice.commandBase[0] ?? "";
+        if (Voice.detecting)
+            return { tone: "hint", text: I18n.tr("偵測中…") };
+        if (Voice.available)
+            return { tone: "hint", text: I18n.tr("找得到語音指令 %1。", cmd) };
+        return { tone: "error", text: I18n.tr("找不到語音指令 %1，狀態列和輸入框上不會出現麥克風。裝好 rtfs-voice-input 或存好正確的路徑後，按「重新偵測」。", cmd) };
+    }
+    function voiceExtras() {
+        return [{ type: "label", id: "voice.status", tone: "hint", text: "" },
+                { type: "button", id: "voice.recheck", label: I18n.tr("重新偵測") }];
+    }
+
     // field 的值換回設定值（enum 從顯示文字換回 value、清單一行一個）。
     function valueFrom(node, v) {
         switch (node.type) {
@@ -208,10 +224,24 @@ FloatingWindow {
                                 theme: root.theme
                                 spec: ({ buttons: [] })
                                 fieldSpecs: root.fieldsFor(Config.schema[page.modelData].items, page.modelData)
+                                    .concat(page.modelData === "voice" ? root.voiceExtras() : [])
                                 // Esc（DialogBody 自己處理）等於取消。
                                 onFinished: root.done()
+                                onEvent: payload => {
+                                    if (payload.field === "voice.recheck")
+                                        Voice.checkAvailable();
+                                }
                             }
                         }
+                        Connections {
+                            target: Voice
+                            enabled: page.modelData === "voice"
+                            function onDetectingChanged() {
+                                body.applyPatch({ fields: { "voice.status": root.voiceStatus() } });
+                            }
+                        }
+                        Component.onCompleted: if (page.modelData === "voice")
+                            Qt.callLater(() => body.applyPatch({ fields: { "voice.status": root.voiceStatus() } }))
                         DialogScrollBar {
                             theme: root.theme
                             flickable: flick

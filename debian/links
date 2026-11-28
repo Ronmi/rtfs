@@ -3,3 +3,4 @@ usr/share/rtfs/scripts/rtfs-ui usr/bin/rtfs-ui
 usr/share/rtfs/scripts/rtfs-zenity usr/bin/rtfs-zenity
 usr/share/rtfs/scripts/rtfs-pinentry usr/bin/rtfs-pinentry
 usr/share/rtfs/scripts/rtfs-type usr/bin/rtfs-type
+usr/share/rtfs/scripts/rtfsctl usr/bin/rtfsctl

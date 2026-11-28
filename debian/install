@@ -3,6 +3,7 @@ shell/*.js usr/share/rtfs/shell
 shell/i18n usr/share/rtfs/shell
 scripts/rtfs-jack usr/share/rtfs/scripts
 scripts/rtfs-pinentry usr/share/rtfs/scripts
+scripts/rtfs-restart usr/share/rtfs/scripts
 scripts/rtfs-portal usr/share/rtfs/scripts
 scripts/rtfs-privacy usr/share/rtfs/scripts
 scripts/rtfs-sleep-lock usr/share/rtfs/scripts
@@ -12,6 +13,8 @@ scripts/rtfs-vkbd usr/share/rtfs/scripts
 scripts/rtfs-wallpaper-scan usr/share/rtfs/scripts
 scripts/rtfs-zenity usr/share/rtfs/scripts
 scripts/rtfs_i18n.py usr/share/rtfs/scripts
+scripts/rtfs_ipc.py usr/share/rtfs/scripts
+scripts/rtfsctl usr/share/rtfs/scripts
 theme/gtk3.css usr/share/rtfs/theme
 theme/gtk4.css usr/share/rtfs/theme
 theme/niri-colors.kdl usr/share/rtfs/theme

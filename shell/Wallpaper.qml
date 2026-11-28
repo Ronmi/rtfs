@@ -244,15 +244,19 @@ Singleton {
     IpcHandler {
         target: "wallpaper"
 
+        // @ipc public: 每個螢幕換下一張桌布
         function next(): void {
             root.next();
         }
+        // @ipc public: 暫停桌布輪播
         function pause(): void {
             root.setPaused(true);
         }
+        // @ipc public: 繼續桌布輪播
         function resume(): void {
             root.setPaused(false);
         }
+        // @ipc public: 桌布狀態，JSON：{"rotate": 是否自動輪換（設定值）, "paused": 是否暫停, "images": {螢幕名稱: 圖檔路徑}}
         function status(): string {
             return JSON.stringify({
                 rotate: root.cfg.rotate,

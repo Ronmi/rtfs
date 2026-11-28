@@ -32,6 +32,14 @@ Rectangle {
         { icon: "", label: I18n.tr("睡眠"), run: () => Quickshell.execDetached(["systemctl", "suspend"]) }, // bedtime
         { icon: "", label: I18n.tr("休眠"), run: () => Quickshell.execDetached(["systemctl", "hibernate"]) }, // ac_unit
         {
+            icon: "\ue5d5", label: I18n.tr("重新啟動 shell…"), run: () => root.ask({ // refresh
+                title: I18n.tr("重新啟動 shell"),
+                message: I18n.tr("更新 rtfs 或 QuickShell 之後用。狀態列會消失一兩秒，開著的對話框和語音輸入都會關掉。"),
+                confirmText: I18n.tr("重新啟動"),
+                run: () => ShellState.restart()
+            })
+        },
+        {
             icon: "", label: I18n.tr("登出…"), run: () => root.ask({ // logout
                 title: I18n.tr("登出"), message: I18n.tr("確定要登出 niri 嗎？未儲存的工作將會遺失。"), confirmText: I18n.tr("登出"),
                 run: () => Niri.send({ Action: { Quit: { skip_confirmation: true } } })
@@ -145,17 +153,20 @@ Rectangle {
     IpcHandler {
         target: "menu"
 
+        // @ipc public: 打開或關閉系統選單
         function toggle(): void {
             if (menu.visible)
                 close();
             else
                 open();
         }
+        // @ipc public: 打開系統選單（鎖定時不會打開）
         function open(): void {
             // 鎖定時 session lock 本來就蓋在上面，但不要讓選單在背後搶鍵盤。
             if (!LockScreen.locked)
                 menu.visible = true;
         }
+        // @ipc public: 關閉系統選單
         function close(): void {
             menu.visible = false;
         }

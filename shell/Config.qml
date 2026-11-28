@@ -25,6 +25,7 @@ Singleton {
     readonly property var lock: data.lock
     readonly property var launcher: data.launcher
     readonly property var osk: data.osk
+    readonly property var voice: data.voice
     readonly property var user: data.user
     // 第一次讀取（含檔案不存在）完成了沒；桌布等這個再決定要不要換圖，避免先用預設值換一次。
     property bool ready: false

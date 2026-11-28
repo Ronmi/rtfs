@@ -213,12 +213,15 @@ Singleton {
     IpcHandler {
         target: "lock"
 
+        // @ipc public: 鎖定螢幕
         function lock(): void {
             root.lock();
         }
+        // @ipc public: 在一般視窗預覽鎖定畫面，不會真的鎖定（開發、測試密碼驗證用）
         function preview(): void {
             root.preview();
         }
+        // @ipc public: 鎖定狀態，JSON：{"locked": 是否鎖定, "secure": 是否所有螢幕都已蓋上鎖定畫面}
         function status(): string {
             return JSON.stringify({
                 locked: root.locked,

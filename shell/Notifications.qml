@@ -33,19 +33,40 @@ Singleton {
     // 收到時間（通知物件本身沒有）；key 是通知 id。熱重載後會遺失，那時就不顯示時間。
     property var receivedAt: ({})
 
-    // 請時鐘面板（通知中心）開關；ClockBlock 接這個 signal。
+    // 請時鐘面板（通知中心）開關；ClockBlock 接這些 signal（面板的狀態在那邊）。
     signal toggleCenterRequested
+    signal centerRequested(bool shown)
 
-    // 給 niri 快捷鍵用：qs ipc call notifications <函式>（例如 Mod+N → toggleCenter）。
+    // toggle 給 niri 快捷鍵用（例如 Mod+N → toggleCenter）；open／close／set／get 給 rtfsctl 與 AI 助理，
+    // 它們不知道目前的狀態，toggle 可能反過來。
     IpcHandler {
         target: "notifications"
 
+        // @ipc public: 打開或關閉通知中心
         function toggleCenter(): void {
             root.toggleCenterRequested();
         }
+        // @ipc public: 打開通知中心
+        function openCenter(): void {
+            root.centerRequested(true);
+        }
+        // @ipc public: 關閉通知中心
+        function closeCenter(): void {
+            root.centerRequested(false);
+        }
+        // @ipc public: 切換勿擾模式（開變關、關變開）
         function toggleDnd(): void {
             root.dnd = !root.dnd;
         }
+        // @ipc public: 開啟（true）或關閉（false）勿擾模式
+        function setDnd(on: bool): void {
+            root.dnd = on;
+        }
+        // @ipc public: 勿擾模式是否開啟（true／false）
+        function getDnd(): bool {
+            return root.dnd;
+        }
+        // @ipc public: 清除所有通知
         function clearAll(): void {
             root.clearAll();
         }

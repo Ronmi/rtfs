@@ -1,6 +1,7 @@
 // 單行輸入框 field。
 // spec：text（預設內容）、password、placeholder、choices（候選清單，可下拉選取）、editable（預設 true；
-// false 時只能從 choices 選）。值：輸入框內容。
+// false 時只能從 choices 選）、voice（true／false：要不要麥克風按鈕，省略時照設定 voice.fieldButton；
+// 密碼和不能編輯的一律沒有）、voiceIntent（麥克風錄音時的情境，省略是一般）。值：輸入框內容。
 // 候選清單在輸入框下方展開（不另開彈出視窗，免得被視窗邊緣切掉）；上下鍵直接切換候選。
 import QtQuick
 import QtQuick.Layouts
@@ -61,6 +62,7 @@ DialogField {
             password: !!root.field.password
             readOnly: !root.editable
             keyHandler: root.handleKey
+            rightInset: (root.choices.length > 0 ? 24 : 0) + (mic.visible ? mic.width + 4 : 0)
 
             // 不可編輯時，點輸入框就是打開候選清單。
             MouseArea {
@@ -68,6 +70,17 @@ DialogField {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.listOpen = !root.listOpen
+            }
+
+            VoiceButton {
+                id: mic
+                visible: !root.field.password && root.editable && Voice.fieldButtonShown(root.field.voice)
+                theme: root.theme
+                intent: root.field.voiceIntent ?? ""
+                insert: text => input.input.insert(input.input.cursorPosition, text)
+                anchors.right: parent.right
+                anchors.rightMargin: root.choices.length > 0 ? 34 : 5
+                anchors.verticalCenter: parent.verticalCenter
             }
 
             // 下拉箭頭

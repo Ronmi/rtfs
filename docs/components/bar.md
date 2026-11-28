@@ -12,7 +12,7 @@ From the right edge leftwards, member colors in TWICE age order:
 |---|---|---|---|
 | System menu | `SystemBlock.qml` | nayeon | [system menu](system-menu.md) |
 | Wireless | `WirelessBlock.qml` | jeongyeon | [wireless panel](wireless.md) |
-| On-screen keyboard | `OskBlock.qml` | momo | toggle the [OSK](osk.md) (hover label) |
+| On-screen keyboard + voice | `OskBlock.qml` | momo | split by a divider: left toggles the [OSK](osk.md) (hover label), right toggles the [voice panel](voice.md); without the voice command (`Voice.available`) only the keyboard half and no divider |
 | Tray | `TrayBlock.qml` | sana | SNI conventions, below |
 | Clock | `ClockBlock.qml` | jihyo | clock panel (notification center + calendar) |
 | Network | `NetworkBlock.qml` | mina | `NetworkPopup` |

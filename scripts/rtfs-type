@@ -19,6 +19,7 @@ USAGE = tr("""rtfs-type：送出按鍵或文字給目前有焦點的視窗（像
       參數依序送出，文字和 --key 可以混著寫。例如：
         rtfs-type 'workhere' --key enter
         rtfs-type --key ctrl+shift+v
+        rtfs-type '中文也可以'
       niri 設定裡可以直接寫換行：spawn "rtfs-type" "workhere\\n"（KDL 字串的 \\n 就是換行）。
       在 shell 裡則用 $'workhere\\n'；本程式不解讀反斜線跳脫，'\\n' 會照字面打出反斜線和 n。
 
@@ -27,10 +28,10 @@ USAGE = tr("""rtfs-type：送出按鍵或文字給目前有焦點的視窗（像
   --key 組合鍵  例如 enter、ctrl+c、alt+f4、super+o；修飾鍵 ctrl／shift／alt／super，
                按鍵名稱見 KEYS（字母、數字、符號字元本身也可以，例如 ctrl+/）。
 
-限制：
-- 只支援 US 鍵盤配置打得出來的 ASCII（英數、符號、空白、換行、Tab）。按鍵是 evdev keycode，
-  經過 seat 目前的鍵盤配置解讀，所以配置不是 US 時符號會打錯。有其他字元就整個不送、exit 2。
-- fcitx5 在中文模式時，送出的字母會被拿去組字；要先切到英文。
+文字：任何 Unicode 字元都可以（換行、Tab 也可以，其他控制字元不行），跟鍵盤配置無關。
+  送文字時如果 fcitx5 是啟用狀態，會先暫停、送完再恢復，免得字母被拿去組字；
+  組字到一半的字根會先照原樣送出。
+--key：照 seat 目前的鍵盤配置送 evdev keycode，所以字元鍵（例如 ctrl+/）要用 US 配置的位置。
 
 按鍵由同目錄的 rtfs-vkbd 送出（virtual-keyboard 協定，只送 key 事件，原因見它的說明）。
 exit code：0 完成，1 rtfs-vkbd 失敗（例如連不上 compositor），2 參數錯誤。
@@ -41,6 +42,10 @@ EVENT_GAP_MS = 5  # 每個 press／release 之間的間隔
 # 修飾鍵按下／放開後要等久一點：經過 fcitx5 轉送時，修飾鍵狀態跟一般按鍵到達程式的時間不同步，
 # 間隔 5 ms 實測會讓「(」少了 Shift、下一個「3」反而帶著 Shift（變成「#」）；20 ms 起就正確。
 MODIFIER_GAP_MS = 30
+# 文字的按鍵實測用 20 ms 間隔（docs/research/system.md 的 Inserting text 一節）。
+TEXT_GAP_MS = 20
+# rtfs-vkbd 結束時已確認 compositor 處理完按鍵，但輸入法收下後還要自己轉送；等一下才恢復輸入法。
+IM_RESUME_MS = 50
 
 # evdev keycode（linux/input-event-codes.h）
 MODIFIERS = {"ctrl": 29, "shift": 42, "alt": 56, "super": 125}
@@ -51,8 +56,8 @@ KEYS = {
     **{f"f{i}": 58 + i for i in range(1, 11)}, "f11": 87, "f12": 88,
 }
 
-# US 配置：字元 → (keycode, 要不要 Shift)
-CHARS = {"\n": (28, False), "\t": (15, False), " ": (57, False)}
+# US 配置：字元 → (keycode, 要不要 Shift)；只給 --key 的字元鍵用。
+CHARS = {}
 for row, first in (("1234567890", 2), ("qwertyuiop", 16), ("asdfghjkl", 30), ("zxcvbnm", 44)):
     for i, c in enumerate(row):
         CHARS[c] = (first + i, False)
@@ -67,6 +72,13 @@ for plain, shifted, code in (
 for c, code in zip("!@#$%^&*()", range(2, 12)):
     CHARS[c] = (code, True)
 
+# 文字用自己上傳的 keymap：每個不同的字元佔一個 keycode，keysym 寫成 U+碼位。
+# 只用主鍵盤區本來就是打字用的位置（數字列、三排字母、標點）：Chrome 照 evdev 位置認功能鍵，
+# 放在 Ctrl、Backspace、F1 等位置的字會被當成那個鍵（實測，docs/research/system.md）。
+# 不同的字超過這個數量就分批，每批一份 keymap、一個 rtfs-vkbd。
+TEXT_KEYSYMS = {"\n": "Return", "\t": "Tab", " ": "space"}
+TEXT_CODES = [*range(2, 14), *range(16, 28), *range(30, 42), *range(43, 54)]
+
 
 def tap(code, mods=()):
     """一次按鍵：依序按下修飾鍵、按鍵，再反向放開。"""
@@ -74,14 +86,38 @@ def tap(code, mods=()):
     return lines + [f"release {m}" for m in reversed(mods)]
 
 
-def text_lines(text):
-    lines = []
+def check_text(text):
     for c in text:
-        if c not in CHARS:
-            raise ValueError(tr("無法輸入的字元 %1（只支援 US 配置的 ASCII）", repr(c)))
-        code, shift = CHARS[c]
-        lines += tap(code, [MODIFIERS["shift"]] if shift else [])
-    return lines
+        if c not in TEXT_KEYSYMS and (ord(c) < 0x20 or 0x7F <= ord(c) < 0xA0):
+            raise ValueError(tr("無法輸入的控制字元 %1", repr(c)))
+
+
+def text_batches(text):
+    """把文字切成數批，每批的不同字元不超過 TEXT_CODES 的數量；回傳 [(keymap bytes, 按鍵 lines)]。"""
+    batches = []
+    codes = {}
+    lines = []
+
+    def flush():
+        if not lines:
+            return
+        km = ['xkb_keymap {', 'xkb_keycodes "rtfs" { minimum = 8; maximum = 255;']
+        km += [f"<K{code + 8}> = {code + 8};" for code in codes.values()]
+        km += ['};', 'xkb_types "rtfs" { include "complete" };',
+               'xkb_compatibility "rtfs" { include "complete" };', 'xkb_symbols "rtfs" {']
+        km += [f"key <K{code + 8}> {{ [ {TEXT_KEYSYMS.get(c, 'U%04X' % ord(c))} ] }};" for c, code in codes.items()]
+        km += ['};', '};']
+        batches.append((("\n".join(km) + "\n").encode() + b"\0", list(lines)))
+        codes.clear()
+        lines.clear()
+
+    for c in text:
+        if c not in codes and len(codes) == len(TEXT_CODES):
+            flush()
+        code = codes.setdefault(c, TEXT_CODES[len(codes)])
+        lines.extend(tap(code))
+    flush()
+    return batches
 
 
 def key_lines(combo):
@@ -107,8 +143,9 @@ def key_lines(combo):
 
 
 def parse(argv):
+    """回傳 (delay, segments)；segment 是 ("text", 文字) 或 ("keys", 按鍵 lines)。"""
     delay = 300
-    lines = []
+    segments = []
     args = iter(argv)
     options = True
     for arg in args:
@@ -125,39 +162,91 @@ def parse(argv):
                 if not value.isdigit():
                     raise ValueError(tr("--delay 要是毫秒數：%1", repr(value)))
                 delay = int(value)
+            elif segments and segments[-1][0] == "keys":
+                segments[-1][1].extend(key_lines(value))
             else:
-                lines += key_lines(value)
+                segments.append(("keys", key_lines(value)))
         elif options and arg.startswith("-") and arg != "-":
             raise ValueError(tr("不認得的選項 %1（要送以 - 開頭的文字，先寫 --）", repr(arg)))
-        else:
-            lines += text_lines(arg)
-    return delay, lines
+        elif arg:
+            check_text(arg)
+            segments.append(("text", arg))
+    return delay, segments
 
 
-def main():
+# 輸入法：送文字時暫停，免得字母被拿去組字（中文字它會放行，見 docs/research/system.md）。
+# 跟輸入法有關的只有這兩個函式；換輸入法時改這裡。沒有 fcitx5 或沒在執行時什麼都不做。
+def im_pause():
+    """暫停輸入法；回傳之後要不要恢復。"""
     try:
-        delay, lines = parse(sys.argv[1:])
-    except ValueError as e:
-        print(f"rtfs-type: {e}", file=sys.stderr)
-        return 2
-    if not lines:
-        return 0
+        state = subprocess.run(["fcitx5-remote"], capture_output=True, text=True, timeout=2).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if state != "2":  # 0 沒在執行、1 已經是暫停
+        return False
+    subprocess.run(["fcitx5-remote", "-c"], timeout=2)
+    return True
+
+
+def im_resume():
+    subprocess.run(["fcitx5-remote", "-o"], timeout=2)
+
+
+def run_vkbd(lines, keymap=None):
+    """啟動一個 rtfs-vkbd 送出 lines；回傳 exit code。"""
     vkbd = os.path.join(os.path.dirname(os.path.realpath(__file__)), "rtfs-vkbd")
-    proc = subprocess.Popen([vkbd], stdin=subprocess.PIPE, text=True)
-    # 先啟動再等：剛建立的虛擬鍵盤要一點時間才就緒，一啟動就送，開頭幾個鍵會掉（實測）。
-    # 所以等待放在啟動之後，至少 SETTLE_MS，跟放開修飾鍵的延遲重疊。
-    time.sleep(max(delay, SETTLE_MS) / 1000)
+    cmd, fds = [vkbd], ()
+    if keymap is not None:
+        fd = os.memfd_create("rtfs-type-keymap")
+        os.write(fd, keymap)
+        os.lseek(fd, 0, os.SEEK_SET)
+        cmd, fds = [vkbd, "--keymap-fd", str(fd)], (fd,)
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, text=True, pass_fds=fds)
+    for fd in fds:
+        os.close(fd)
+    # 剛建立的虛擬鍵盤要一點時間才就緒，一啟動就送，開頭幾個鍵會掉（實測）。
+    time.sleep(SETTLE_MS / 1000)
     try:
         for line in lines:
             proc.stdin.write(line + "\n")
             proc.stdin.flush()
             # 一口氣全部送出，程式會掉鍵；每個事件之間稍微停一下。
-            is_modifier = int(line.split()[1]) in MODIFIERS.values()
-            time.sleep((MODIFIER_GAP_MS if is_modifier else EVENT_GAP_MS) / 1000)
+            if keymap is not None:
+                gap = TEXT_GAP_MS
+            else:
+                gap = MODIFIER_GAP_MS if int(line.split()[1]) in MODIFIERS.values() else EVENT_GAP_MS
+            time.sleep(gap / 1000)
         proc.stdin.close()
     except BrokenPipeError:
         pass  # rtfs-vkbd 提早結束（錯誤訊息它自己印），下面看 exit code
-    return 1 if proc.wait() else 0
+    return proc.wait()
+
+
+def main():
+    try:
+        delay, segments = parse(sys.argv[1:])
+    except ValueError as e:
+        print(f"rtfs-type: {e}", file=sys.stderr)
+        return 2
+    if not segments:
+        return 0
+    # 等熱鍵的修飾鍵放開（SETTLE_MS 在每個 rtfs-vkbd 啟動後另外等）。
+    time.sleep(max(delay - SETTLE_MS, 0) / 1000)
+    for kind, value in segments:
+        if kind == "keys":
+            if run_vkbd(value):
+                return 1
+            continue
+        paused = im_pause()
+        try:
+            for keymap, lines in text_batches(value):
+                if run_vkbd(lines, keymap):
+                    return 1
+        finally:
+            if paused:
+                time.sleep(IM_RESUME_MS / 1000)
+                im_resume()
+    return 0
 
 
 if __name__ == "__main__":

@@ -13,6 +13,8 @@ PanelWindow {
     property int cardWidth: 400
     // 卡片高度預設跟著內容；內容自己會撐滿可用高度的（例如 DialogBody）就由使用者指定。
     property real cardHeight: box.childrenRect.height + 48
+    // 點變暗的區域也算 dismissed；關掉時只有 Esc 算（例如語音輸入，誤觸不該丟掉錄音）。
+    property bool dismissOnClick: true
     signal dismissed
 
     // 讓 OskWindow 在對話框開著時讓位給這裡的鍵盤（見 Osk.modals）。
@@ -47,7 +49,7 @@ PanelWindow {
 
     MouseArea {
         anchors.fill: parent
-        onClicked: root.dismissed()
+        onClicked: if (root.dismissOnClick) root.dismissed()
     }
 
     // 其他螢幕也一起變暗，點了一樣算 dismissed（跟 PanelPopup 的做法相同）。
@@ -74,7 +76,7 @@ PanelWindow {
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: root.dismissed()
+                onClicked: if (root.dismissOnClick) root.dismissed()
             }
 
             DialogOskButton {}

@@ -6,6 +6,7 @@
 // modal 會整個桌面變暗、獨佔鍵盤，所以同時只顯示一個，其他的排隊；一般視窗則可以同時開好幾個。
 // file（檔案選擇）見 DialogFile.qml。
 // osd 交給 Osd 單例（shell 自己的音量提示等也用它），新的直接取代舊的，被取代的請求以 reason "replaced" 結束。
+// voice：呼叫就直接錄音（Voice.record），結果照 target 送出，見 openVoice()。
 // 結果與中途事件先放進該請求的信箱，再用 ready signal 通知「<id> 有東西了」；前端用 qs ipc listen 收通知，
 // 再呼叫 take(id, token) 取回內容。內容不走 signal：signal 會送給所有 listen 的人，輸入的密碼不能這樣廣播；
 // function 的回傳值只會給呼叫的那一方。
@@ -25,6 +26,8 @@ Singleton {
     // 排隊中的 modal：[{ id, spec }]
     property var modalQueue: []
     property string modalShown: ""
+    // 錄音中的 voice 請求：id → 交給 Voice 的 sink。
+    property var voiceSinks: ({})
 
     readonly property var fieldTypes: [
         "entry", "number", "text", "label", "check", "list", "scale", "calendar", "color",
@@ -63,7 +66,7 @@ Singleton {
         onTriggered: {
             const limit = Date.now() - 120000;
             for (const id in root.outbox)
-                if (root.outbox[id].time < limit && !root.active[id] && Osd.owner !== id
+                if (root.outbox[id].time < limit && !root.active[id] && Osd.owner !== id && !root.voiceSinks[id]
                         && !root.modalQueue.some(r => r.id === id))
                     delete root.outbox[id];
         }
@@ -72,8 +75,15 @@ Singleton {
     function validate(spec) {
         if (typeof spec !== "object" || spec === null || Array.isArray(spec))
             return "spec must be an object";
-        if (spec.container !== undefined && !["modal", "window", "osd", "file"].includes(spec.container))
+        if (spec.container !== undefined && !["modal", "window", "osd", "file", "voice"].includes(spec.container))
             return "unknown container: " + spec.container;
+        if (spec.container === "voice") {
+            const target = spec.target ?? "caller";
+            if (!["caller", "window", "focused", "clipboard"].includes(target))
+                return "unknown voice target: " + target;
+            if (target === "window" && !Number.isInteger(spec.window))
+                return "voice target window needs a numeric window id";
+        }
         if (spec.fields !== undefined && !Array.isArray(spec.fields))
             return "fields must be an array";
         for (const f of spec.fields ?? []) {
@@ -133,6 +143,46 @@ Singleton {
         send(id, payload);
     }
 
+    // voice：直接錄，目的地由呼叫者指定（INTENT.md「語音輸入」→「入口與目的地」）。
+    // 結果的 values 一律帶辨識文字 text；reason：done、clipboard（--window 的視窗不見了，改放剪貼簿）、
+    // empty（沒聽到內容）、canceled、busy（已經有錄音或面板開著）。後端錯誤走 error。
+    function openVoice(id, spec) {
+        const target = spec.target ?? "caller";
+        const end = payload => {
+            delete root.voiceSinks[id];
+            root.send(id, payload);
+        };
+        const result = (reason, text) => end({ button: null, reason: reason, values: { text: text ?? "" } });
+        const sink = {
+            intent: spec.intent ?? "",
+            indicator: true,
+            insert: text => {
+                if (target === "clipboard") {
+                    Voice.copyToClipboard(text, I18n.tr("已複製到剪貼簿"));
+                } else if (target === "focused") {
+                    Voice.typeText(text);
+                } else if (target === "window") {
+                    if (!Niri.windows.some(w => w.id === spec.window)) {
+                        Voice.copyToClipboard(text, I18n.tr("視窗已經關閉，已複製到剪貼簿"));
+                        result("clipboard", text);
+                        return;
+                    }
+                    // 先聚焦過去；rtfs-type 預設等 300 ms 才打字，焦點在這段時間內就會到。
+                    Niri.send({ Action: { FocusWindow: { id: spec.window } } });
+                    Voice.typeText(text);
+                }
+                result("done", text);
+            },
+            failed: message => end({ error: message }),
+            empty: () => result("empty"),
+            canceled: () => result("canceled"),
+            event: (name, value) => root.send(id, { event: name, field: null, value: value, values: {} })
+        };
+        voiceSinks[id] = sink;
+        if (!Voice.record(sink))
+            result("busy");
+    }
+
     // 要等載入完成：IpcHandler 的 signal 在載入完成後才接上（onCompleted、reloadCompleted 加
     // Qt.callLater 都還太早，listen 收不到；2026-11-06 實測 500ms 可以）。
     // 前端只在 generation 跟自己 ping 到的不同時才放棄，所以剛啟動時開的對話框不受影響。
@@ -147,10 +197,12 @@ Singleton {
         target: "ui"
 
         // 內容是「<id>」（該請求的信箱有新內容），或「* <generation>」（重新載入了設定）。
+        // @ipc internal: rtfs-ui 協定的一部分，只給 rtfs-ui 用
         signal ready(payload: string)
 
         // 取走並清空 id 的信箱：{"token": 下次用的 token, "messages": [...]}，messages 依序是
         // ping 回應、錯誤、中途事件、最終結果。token 不對時回傳 {"denied": true}。
+        // @ipc internal: rtfs-ui 協定的一部分（取件 token），只給 rtfs-ui 用；其他程式請用 rtfs-ui
         function take(id: string, token: string): string {
             const box = root.outbox[id];
             if (!box || box.token === "" || box.token !== token)
@@ -164,6 +216,7 @@ Singleton {
 
         // 前端先開 qs ipc listen，再呼叫 ping 確認 listen 已經在收，才送出 open（避免漏掉結果）。
         // 第一次 ping 這個 id 時回傳取件用的 token；之後（重試、或別人拿廣播的 id 來 ping）回傳空字串。
+        // @ipc internal: rtfs-ui 協定的一部分（取件 token），只給 rtfs-ui 用
         function ping(id: string): string {
             let token = "";
             if (!root.outbox[id]) {
@@ -173,6 +226,7 @@ Singleton {
             root.send(id, { ping: true, generation: root.generation });
             return token;
         }
+        // @ipc internal: rtfs-ui 協定的一部分，只給 rtfs-ui 用；其他程式請用 rtfs-ui
         function open(id: string, spec: string): void {
             let parsed;
             try {
@@ -188,6 +242,8 @@ Singleton {
             }
             if (parsed.container === "osd") {
                 Osd.show(parsed, id);
+            } else if (parsed.container === "voice") {
+                root.openVoice(id, parsed);
             } else if (parsed.container === "modal") {
                 root.modalQueue = root.modalQueue.concat([{ id: id, spec: parsed }]);
                 root.showNextModal();
@@ -197,7 +253,18 @@ Singleton {
         }
         // 修改顯示中的對話框（進度、追加文字、換按鈕等）；格式見 DialogBody.applyPatch。
         // 還在排隊的 modal 不處理：它還沒有 field 物件可以合併。
+        // @ipc internal: rtfs-ui 協定的一部分，只給 rtfs-ui 用
+        // voice 只認得 {"stop": true}：停止錄音、開始辨識。
         function update(id: string, patch: string): void {
+            if (root.voiceSinks[id]) {
+                try {
+                    if (JSON.parse(patch).stop && Voice.owner === root.voiceSinks[id])
+                        Voice.stop();
+                } catch (e) {
+                    root.send(id, { warning: "invalid patch: " + e.message });
+                }
+                return;
+            }
             const c = root.active[id];
             if (!c && Osd.owner !== id)
                 return;
@@ -212,8 +279,11 @@ Singleton {
             }
         }
         // 前端要求關閉（被中斷、或 progress 的 auto-close 等）；不送結果。
+        // @ipc internal: rtfs-ui 協定的一部分，只給 rtfs-ui 用
         function close(id: string): void {
-            if (root.active[id])
+            if (root.voiceSinks[id])
+                Voice.cancelFor(root.voiceSinks[id]);
+            else if (root.active[id])
                 root.remove(id);
             else if (Osd.owner === id)
                 Osd.hide(id);

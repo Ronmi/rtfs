@@ -10,7 +10,7 @@ Needs a niri with working virtual-keyboard support: built on niri 26.04+git20261
 - `shell/OskWindow.qml`: the keyboard window on `ShellState.barScreen`, no keyboard focus, exclusive zone at the bottom.
 - `shell/OskKeyboard.qml`: the reusable key grid, full laptop layout. Also drawn by `DialogFrame`, the launcher and `LockContent` (below).
 - `shell/OskBlock.qml`: the bar button (click toggles, hover label).
-- `scripts/rtfs-vkbd`: pure-stdlib Wayland client sending `zwp_virtual_keyboard_v1` keys; stdin `press|release <evdev code>`; runs only while the OSK is shown.
+- `scripts/rtfs-vkbd`: pure-stdlib Wayland client sending `zwp_virtual_keyboard_v1` keys; stdin `press|release <evdev code>`; runs only while the OSK is shown. The OSK uses the seat keymap (`no_keymap`); `--keymap-fd N` (rtfs-type text only) uploads an xkb keymap instead. On stdin EOF it does a `wl_display.sync` round-trip before exiting.
 
 ## Key sending rules
 
@@ -36,8 +36,12 @@ Needs a niri with working virtual-keyboard support: built on niri 26.04+git20261
 
 ## rtfs-type
 
-`scripts/rtfs-type`: macro-style CLI for niri binds. Types US-layout ASCII text or `--key` combos into the focused window by piping to rtfs-vkbd. No backslash-escape parsing.
+`scripts/rtfs-type`: macro-style CLI for niri binds (and the planned voice output). Types text or `--key` combos into the focused window by piping to rtfs-vkbd. No backslash-escape parsing.
 
+- **Text** (any Unicode except control characters other than newline and Tab; independent of the layout): each text argument gets its own rtfs-vkbd started with `--keymap-fd`. That keymap maps one evdev code from the main typing block (47 codes: 2–13, 16–27, 30–41, 43–53; Chrome treats other positions such as Ctrl, Backspace and F1 as those keys) to each distinct character as a `U<hex>` keysym (`Return`/`Tab`/`space` for those); text with more distinct characters is split into batches, one keymap and one rtfs-vkbd each. 20 ms between events (the tested value).
+- **Input method**: around each text argument, an active fcitx5 (`fcitx5-remote` prints 2) is deactivated with `-c` and reactivated with `-o` 50 ms after rtfs-vkbd exits (rtfs-vkbd round-trips before exiting). Otherwise fcitx5 composes the ASCII letters; CJK keysyms pass through it unchanged. Roots typed mid-composition are committed as raw letters first. `im_pause`/`im_resume` are the only IM-specific code, and they do nothing without fcitx5. Facts: [research/system.md](../research/system.md#inserting-text-into-other-programs-researched-2026-11-29).
+- **`--key`** stays on the seat keymap (`no_keymap`, US-layout evdev codes), so shortcuts are matched exactly as before; the IM is not paused for it. Consecutive `--key` combos share one rtfs-vkbd.
 - Default 300 ms delay before typing, so the hotkey's own modifiers are released first (verified enough by the user).
-- It spawns rtfs-vkbd first and waits ≥ 50 ms (overlapping the 300 ms delay): writing all events right after spawning dropped keys near the start.
-- 5 ms between events, but 30 ms after modifier press/release: with 5 ms, shifted symbols typed into a text-input-v3 field through fcitx5 came out wrong (20 ms already passed 5/5). Keep both delays if the helper changes.
+- Each rtfs-vkbd gets ≥ 50 ms after spawning before the first event (the first one's wait overlaps the delay): writing all events right after spawning dropped keys near the start.
+- `--key`: 5 ms between events, but 30 ms after modifier press/release: with 5 ms, shifted symbols typed into a text-input-v3 field through fcitx5 came out wrong (20 ms already passed 5/5). Keep both delays if the helper changes.
+- Verified 2026-11-29 in kitty (with fcitx5 active, tboshiamy): mixed CJK, ASCII, full-width punctuation and emoji in 4 batches (limit lowered to 3 for the test), then `--key left` and `shift+9`, came out exactly; fcitx5 was active again afterwards. Also verified in a normal kitty window running `cat > file` (fcitx5 active): mixed text, Tab, newline and 300 distinct CJK characters (2 batches) matched the file byte for byte, and `--key ctrl+d` ended `cat`. Verified the same day in GTK4 (zenity), Qt (rtfs-ui window), Firefox and Chrome (flatpak, Wayland) with mixed text, newlines and 300 distinct CJK characters ([research](../research/system.md#inserting-text-into-other-programs-researched-2026-11-29)). Known limitation: Chrome drops characters beyond U+FFFF (emoji).

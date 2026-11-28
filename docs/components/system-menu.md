@@ -16,7 +16,7 @@ Top to bottom:
 - **Media card** (`Quickshell.Services.Mpris`), only while a player exists: cover from `trackArtUrl` (music-note fallback), title, artist · position (refreshed by calling `positionChanged()` every second while open and playing; MPRIS does not push it), prev/play/next. Shows the playing player by default; a swap button with several players; the choice resets on close.
 - **Toggle tiles** (`MenuTile`, two-column `Flow`): keep-awake (`IdleInhibitor` on the bar window, not persisted), auto-rotate (when a sensor exists), mirror (only with an external screen), wallpaper rotation (only with `appearance.wallpaper.dirs`; toggle = `Wallpaper.setPaused`, disabled when the `rotate` setting is off; side button = `Wallpaper.next()`).
 - **Battery lines** (peripherals collapsed).
-- **Option list**: screenshot (expands region/screen/window), settings, 「其他」 collapsed with lock/suspend/hibernate/logout…. Entries ending in … ask with `ConfirmDialog`.
+- **Option list**: screenshot (expands region/screen/window), settings, 「其他」 collapsed with lock/suspend/hibernate/restart shell…/logout…. Entries ending in … ask with `ConfirmDialog`.
 
 Shared parts for the dark quick-settings menus (system menu, wireless panel): `shell/Menu{Label,Icon,Separator,Entry,Tile,SectionTitle}.qml`. `MenuTile` has an optional one-shot side button (`action`/`actionClicked`) and `toggleEnabled`. Widths are set by the user of the component. `ConfirmDialog.qml`: GNOME-style confirm (Cancel + chaeyoung confirm button); Esc or clicking the dimmed area cancels; no Enter shortcut.
 

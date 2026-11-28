@@ -5,6 +5,7 @@ Collects every translatable source string:
   - QML/JS:  I18n.tr("...")           (shell/*.qml, shell/*.js)
   - Python:  tr("...")                (scripts/rtfs-* using rtfs_i18n)
   - labels, descriptions and choice labels in shell/ConfigSchema.js
+  - descriptions of public IPC functions (`// @ipc public: …`, shown by rtfsctl)
 Only literal first arguments count, so never build the source string at runtime.
 
 Existing translations are kept, new strings are added with an empty value, strings no longer
@@ -65,7 +66,13 @@ def collect():
     for group in schema.values():
         walk(group)
 
-    for path in sorted(glob.glob(os.path.join(ROOT, "scripts", "rtfs-*"))):
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import rtfs_ipc
+    for e in rtfs_ipc.load()[0]:
+        if e.visibility == "public" and e.kind == "function":
+            add(e.desc)
+
+    for path in sorted(glob.glob(os.path.join(ROOT, "scripts", "rtfs-*")) + [os.path.join(ROOT, "scripts", "rtfsctl")]):
         with open(path, encoding="utf-8") as f:
             text = f.read()
         if "rtfs_i18n" not in text:
