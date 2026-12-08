@@ -1,0 +1,11 @@
+// rtfs drop-down terminal (rtfsctl terminal toggle): include this file from niri's config.kdl.
+// rtfs sets the size itself (full width, height from its settings), so the rule only places it.
+window-rule {
+    match app-id=r#"^rtfs-terminal$"#
+    open-floating true
+    open-focused true
+    default-floating-position x=0 y=0 relative-to="top"
+    border { off; }
+    focus-ring { off; }
+    shadow { off; }
+}

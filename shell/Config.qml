@@ -24,6 +24,7 @@ Singleton {
     readonly property var notifications: data.notifications
     readonly property var lock: data.lock
     readonly property var launcher: data.launcher
+    readonly property var terminal: data.terminal
     readonly property var osk: data.osk
     readonly property var voice: data.voice
     readonly property var user: data.user

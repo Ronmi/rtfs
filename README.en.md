@@ -51,6 +51,7 @@ pays me for saying this.
 - **Wallpaper** rotation with transitions; portrait screens get portrait images (detected by aspect ratio, EXIF-aware), with a blurred backdrop when an image does not match the screen.
 - **On-screen keyboard** (full laptop layout with an Fn layer for Home/End/PgUp/PgDn/Insert) for tablet mode, plus **auto-rotation** of the built-in panel.
 - **Voice input** (speech to text through the separate rtfs-voice-input package): a panel from the bar or a hotkey that types the result into the focused program, a mic button on the launcher's search box and on dialog text fields, and `rtfs-ui voice` for scripts and AI assistants. Without rtfs-voice-input the voice buttons stay hidden.
+- **Drop-down terminal**: a kitty window from the top edge on a hotkey; it can stay on one screen or open on the focused one, follows workspace switches while open, and makes room for the on-screen keyboard.
 - **polkit agent** and a **pinentry** for gpg.
 - **Dialog toolkit** `rtfs-ui`, with a zenity-compatible adapter (`rtfs-zenity`) and `rtfs-pinentry`.
 - **`rtfsctl`**: command-line control of the running shell for scripts and AI assistants (lock, launcher, wallpaper, notifications, …); `rtfsctl --help` lists what it can do.
@@ -70,9 +71,10 @@ There are no screenshots yet.
 - **No warranty.** rtfs is provided "as is" under the MIT license (see [LICENSE](LICENSE)).
 - **Security-sensitive parts are not audited.** The lock screen, the polkit agent and `rtfs-pinentry`
   handle your password. They were written the same vibe-coded way as everything else and nobody has
-  reviewed them. One known open question: whether a QuickShell crash dump can contain a password
-  being typed. If that matters to you, keep using swaylock (or another locker), your desktop's
-  polkit agent and a regular pinentry instead. Disabling these parts is a small edit; see
+  reviewed them. QuickShell's own crash report holds no memory, but if your system keeps core dumps
+  (e.g. systemd-coredump is installed), the dump of a crashed shell can contain a password typed
+  earlier. If that matters to you, disable core dumps, or keep using swaylock (or another locker),
+  your desktop's polkit agent and a regular pinentry instead. Disabling these parts is a small edit; see
   [Customizing](#customizing-with-an-ai-agent).
 
 ## Installing

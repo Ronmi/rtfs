@@ -14,6 +14,7 @@ rtfs（Ronmi's Twice Flavored Shell）安裝後的設定
 - /usr/bin/rtfs-ui、rtfs-zenity、rtfs-pinentry、rtfs-type、rtfsctl
   （rtfsctl：從命令列控制 rtfs，`rtfsctl --help` 列出所有指令）
 - /usr/share/doc/rtfs/examples/config.example.yaml   所有設定項目與說明
+- /usr/share/rtfs/terminal/     下拉式終端機的 niri window rule（niri.kdl）與 kitty 設定範例
 
 更新套件之後
 ------------
@@ -76,6 +77,18 @@ niri 必須包含 PR #4548（v26.04 之後的版本）。
 只負責介面；錄音與辨識要另外安裝 rtfs-voice-input 並啟用它的一個 daemon，
 指令路徑在設定的「語音輸入」頁。沒有目標視窗時（或直接輸入失敗時）把文字放進剪貼簿，用的是 wl-copy（wl-clipboard）。
 
+下拉式終端機需要 kitty（測試過 0.51.1）。套件刻意不依賴 kitty：Debian 的版本比較舊，
+用什麼方式安裝都可以，但 kitty 和 kitten 必須在 niri 傳給子程式的 PATH 上。
+用 kitty 官方安裝方式裝在 ~/.local/bin 的話，niri 的環境裡不一定有這個路徑，
+按快捷鍵會出現「找不到 kitty」；在 niri 設定的 environment 區塊設定 PATH。
+引入 window rule，再綁快捷鍵，例如
+
+    include "/usr/share/rtfs/terminal/niri.kdl"
+    binds { Ctrl+F12 { spawn "rtfsctl" "terminal" "toggle"; } }
+
+只套用在這個視窗的 kitty 選項：把 /usr/share/rtfs/terminal/rtfs-terminal.conf
+複製到 ~/.config/kitty/ 再修改。螢幕和高度在設定的「下拉式終端機」頁。
+
 改完記得 `niri validate`。
 
 rtfs 取代了 waybar、swaync、swaybg、fuzzel、swaylock（保留當備援）、
@@ -103,6 +116,13 @@ polkit agent，它會透過 xdg autostart 在 niri 下啟動並搶先註冊。�
 把 /etc/xdg/autostart/polkit-mate-authentication-agent-1.desktop 複製到
 ~/.config/autostart/，把其中的 `NotShowIn=GNOME;KDE;` 改成
 `NotShowIn=GNOME;KDE;niri;`。
+
+透過 pkexec 問密碼、再以 root 身分開視窗的程式（例如 gdebi-gtk）只能用
+X11，而 xwayland-satellite 預設不讓 root 連線：密碼驗證成功後，程式會印出
+「Authorization required, but no authorization protocol specified」就結束。
+在 niri 設定裡登入時放行 root（xhost 在 x11-xserver-utils 套件裡）：
+
+    spawn-at-startup "xhost" "+si:localuser:root"
 
 
 pinentry（gpg）

@@ -20,11 +20,11 @@ Needs a niri with working virtual-keyboard support: built on niri 26.04+git20261
 - **Fn layer**: Fn at the left edge of the Caps row (Fn 1 + Caps 0.75 units). Fn reuses the modifier states in `Osk.mods` under evdev KEY_FN 464 but is never sent (`Osk.sendMod` skips it). Keys with `f`/`fl` send the alternate code (arrows → Home/PgUp/PgDn/End, Del → Insert); the code is fixed at press so the release matches. Fn legends print on top like shifted characters and become the main label while Fn is on.
 - Translucency and top/bottom flip keys sit right of the right Shift; Del stays 2 units wide.
 
-## Placement and kitty
+## Placement
 
-- Windows shrink via the OSK's exclusive zone, including maximize-to-edges. kitty's quick-access-terminal cannot (top-anchored with fixed `lines`; layer-shell never resizes it), so instead there are:
-  - translucency (`Osk.translucent`, setting `osk.opacity`, default 80 %);
-  - a top/bottom flip (`Osk.atTop`). Top mode uses `ExclusionMode.Normal` + `exclusiveZone: 0` (below the bar, pushes nothing; a reserved zone at the top pushed kitty's panel off-screen), setting `osk.topReserve` (default off). Switching to top turns translucency on (`osk.topTranslucent`, default on).
+- **Opaque = pushes, translucent = floats.** Opaque, the window uses `ExclusionMode.Auto` and windows shrink via its exclusive zone (including maximize-to-edges). Translucent, it uses `ExclusionMode.Normal` + `exclusiveZone: 0`: it stays clear of the bar but pushes nothing, and what is under it shows through (setting `osk.opacity`, default 80 %).
+- `Osk.translucent` is the ◐ key's state at the bottom; `Osk.atTop` (flip key) forces translucency: `Osk.translucentShown = atTop || translucent`, and the ◐ key is dimmed and ignored at the top. Flipping back restores the bottom state.
+- `Osk.reserves` (= not translucent) and `Osk.reservedHeight` (the window height while shown, not replaced by a modal's keyboard and pushing; else 0): the drop-down terminal sizes itself from it ([terminal.md](terminal.md)).
 
 ## Modals, launcher and lock screen
 

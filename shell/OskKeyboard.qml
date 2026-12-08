@@ -23,7 +23,7 @@ Item {
     property bool viewControls: true
     readonly property var rows: viewControls ? keys
         : keys.map(row => row.filter(k => !k.a).map(k => k.k === 54 ? Object.assign({}, k, { w: 2.75 }) : k))
-    readonly property bool translucent: viewControls && Osk.translucent
+    readonly property bool translucent: viewControls && Osk.translucentShown
 
     // 直接輸入模式（鎖定畫面用）：不經過 rtfs-vkbd 和 niri，按鍵變成 typed／command signal，
     // 由使用的地方直接改輸入框，按鍵不會離開 qs。Shift、Caps Lock 的狀態只存在這裡；
@@ -134,13 +134,15 @@ Item {
                                     : modelData.k === 58 && root.capsOn ? "locked" : "")
                                 : modifier ? (Osk.mods[modelData.k]?.state ?? "") : ""
                             readonly property bool active: (tap.pressed && root.usable(modelData)) || modState !== ""
-                                || (modelData.a === "translucent" && Osk.translucent)
+                                || (modelData.a === "translucent" && Osk.translucentShown)
+                            // 在頂部時一律半透明，◐ 鍵不能用。
+                            readonly property bool locked: modelData.a === "translucent" && Osk.atTop
 
                             width: (modelData.w ?? 1) * root.unit - root.gap
                             height: root.keyHeight
                             radius: 6
                             color: active ? root.scheme.accent : root.scheme.surface
-                            opacity: root.usable(modelData) ? 1 : 0.35
+                            opacity: root.usable(modelData) && !locked ? 1 : 0.35
 
                             Text {
                                 anchors.centerIn: parent
@@ -188,7 +190,7 @@ Item {
                                         if (pressed)
                                             root.directPress(key.modelData);
                                     } else if (key.modelData.a === "translucent") {
-                                        if (pressed)
+                                        if (pressed && !Osk.atTop)
                                             Osk.translucent = !Osk.translucent;
                                     } else if (key.modelData.a === "flip") {
                                         if (pressed)

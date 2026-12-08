@@ -18,9 +18,10 @@ A desktop shell for the [niri](https://github.com/niri-wm/niri) Wayland composit
   any of them, JYP Entertainment, the GNOME Foundation or Framework Computer Inc. The nine member colors
   were chosen by JYPE; the color values in `theme/palette.sh` are a fan-compiled version.
 - **Password-handling parts are not audited.** The lock screen, the polkit agent and `rtfs-pinentry`
-  see your password and nobody has reviewed them. Open question: whether a QuickShell crash dump can
-  contain a password being typed. If that matters to you, use your usual locker, polkit agent and
-  pinentry instead.
+  see your password and nobody has reviewed them. QuickShell's own crash report holds no memory, but
+  if your system keeps core dumps (e.g. systemd-coredump), a dump of a crashed shell can contain a
+  password typed earlier. If that matters to you, disable core dumps, or use your usual locker,
+  polkit agent and pinentry instead.
 - **The interface is in Traditional Chinese.** Translations are a JSON table away; see
   [shell/i18n/README.md](shell/i18n/README.md).
 

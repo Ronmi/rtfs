@@ -18,13 +18,18 @@ Singleton {
     id: root
 
     property bool shown: false
-    // 半透明模式（鍵盤蓋住不會縮的東西時，例如固定高度的 kitty quick-access-terminal，可以看到下面）。
+    // 在底部時的半透明開關（◐ 鍵）。半透明時鍵盤浮在視窗上面、不推開視窗，可以看到下面的東西。
     property bool translucent: false
-    // 顯示在螢幕頂部。預設浮在上面不佔保留區（見 OskWindow），所以順便打開半透明，可以再用按鍵關掉。
+    // 顯示在螢幕頂部：一律半透明（不推開視窗），◐ 鍵停用；回到底部時恢復 translucent 原本的狀態。
     property bool atTop: false
+    readonly property bool translucentShown: atTop || translucent
     // 開著的 modal 對話框數（DialogFrame 維護）。遮罩會蓋住 OskWindow，所以這時改由對話框自己畫鍵盤。
     property int modals: 0
-    onAtTopChanged: if (atTop && !Config.osk.topReserve && Config.osk.topTranslucent) translucent = true
+    // 鍵盤視窗正在佔保留區（把視窗推開）時是它的高度，否則 0。OskWindow 用 reserves 決定 exclusionMode，
+    // 並回填 windowHeight；下拉式終端機用 reservedHeight 算自己的高度。
+    readonly property bool reserves: !translucentShown
+    property int windowHeight: 0
+    readonly property int reservedHeight: shown && modals === 0 && reserves ? windowHeight : 0
     // 按著的修飾鍵：keycode → { state: "held" | "latched" | "locked", used, at }。
     // 每次改變都換一個新物件，畫面的綁定才會更新。
     property var mods: ({})

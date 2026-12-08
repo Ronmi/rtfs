@@ -310,6 +310,27 @@ var schema =
       }
     }
   },
+  "terminal": {
+    "label": "下拉式終端機",
+    "desc": "用 rtfsctl terminal toggle 開關的 kitty 終端機，固定在螢幕上緣；niri 設定要先 include rtfs 附的 window rule（見安裝說明）。",
+    "items": {
+      "output": {
+        "type": "output",
+        "default": "",
+        "label": "螢幕",
+        "desc": "一律打開在這個螢幕。空白或這個螢幕沒接上時，打開在目前的螢幕。"
+      },
+      "height": {
+        "type": "number",
+        "default": 85,
+        "min": 10,
+        "max": 100,
+        "digits": 1,
+        "label": "高度（%）",
+        "desc": "可用空間（扣掉狀態列）的比例。螢幕鍵盤把視窗推開、剩下的空間不夠時，縮成填滿剩下的空間。"
+      }
+    }
+  },
   "osk": {
     "label": "螢幕鍵盤",
     "items": {
@@ -319,19 +340,7 @@ var schema =
         "min": 10,
         "max": 100,
         "label": "半透明時的不透明度（%）",
-        "desc": "按鍵盤上的 ◐ 切換半透明；數字越小越透明。"
-      },
-      "topReserve": {
-        "type": "bool",
-        "default": false,
-        "label": "在頂部時也讓視窗縮開",
-        "desc": "關閉時鍵盤浮在視窗上面、不推動任何東西：固定高度的面板（例如 kitty quick-access-terminal）被推動只會跑出螢幕，不如露出它下方的內容。"
-      },
-      "topTranslucent": {
-        "type": "bool",
-        "default": true,
-        "label": "切到頂部時自動打開半透明",
-        "desc": "只在頂部不讓視窗縮開時有效；之後仍可按 ◐ 關掉。"
+        "desc": "按鍵盤上的 ◐ 切換半透明；數字越小越透明。半透明時鍵盤浮在視窗上面、不推開視窗；切到頂部時一律半透明。"
       },
       "modalButton": {
         "type": "enum",
@@ -361,6 +370,18 @@ var schema =
         "default": [],
         "label": "額外的情境",
         "desc": "語音輸入面板上除了「一般」「啟動器」之外可以選的情境（intent），一行一個。會原樣傳給 rtfs-voice-input，由它的後端決定怎麼用。"
+      },
+      "language": {
+        "type": "string",
+        "default": "",
+        "label": "說的語言",
+        "desc": "主要說的語言，BCP-47 代碼（例如 zh-TW、en-US），傳給 rtfs-voice-input 挑後端的語言、prompt 和後處理。只填一個，夾雜英文不用寫。空白時不傳，用 rtfs-voice-input 那邊的預設。"
+      },
+      "languages": {
+        "type": "list",
+        "default": [],
+        "label": "面板上可以切換的語言",
+        "desc": "語音輸入面板上除了「說的語言」之外可以臨時選的語言（BCP-47 代碼），一行一個，例如借別人用的時候。只對那一次面板有效，下次打開又回到「說的語言」。"
       },
       "fieldButton": {
         "type": "enum",

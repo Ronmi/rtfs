@@ -68,6 +68,7 @@ Options for sending dictated text (any Unicode, CJK included) into whichever pro
 - `pinentry-curses` 1.3.1 error codes (probed 2026-11-07): timeout 83886142, cancel 83886179, not confirmed 83886194, unknown command 536871187.
 - gpg-agent is per user and shared by every session (also GNOME). The systemd-started agent passes `--display :0`, and `WAYLAND_DISPLAY` reaches pinentry. Killing the gpg client tears down pinentry and its children.
 - MATE's polkit agent is started by xdg autostart and holds the session's agent registration if it starts first.
+- GUI programs that re-run themselves as root through pkexec (gdebi-gtk: its policy has `org.freedesktop.policykit.exec.allow_gui`) keep only `DISPLAY`/`XAUTHORITY`, not `WAYLAND_DISPLAY`, so they must use X11. Under niri, xwayland-satellite (v0.8.3) has no `XAUTHORITY` cookie and its access list holds only `SI:localuser:<user>`, so root is refused ("Authorization required, but no authorization protocol specified", then GTK "Can't create a GtkStyleContext without a display connection") after the polkit dialog succeeds. `xhost +si:localuser:root` fixes it (verified with gdebi-gtk, 2026-12-08); the author's niri config runs it at startup. GNOME doesn't hit this because it sets `XAUTHORITY` to a cookie file.
 
 ## Python helpers
 

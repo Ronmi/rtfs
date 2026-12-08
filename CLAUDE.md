@@ -6,10 +6,12 @@ Goals, decisions with their purpose and premise, open work and accepted limitati
 
 ## Documents (each has one purpose; put new content where its purpose fits)
 
+Before writing, editing or cleaning up documents, use the `doc-management` skill (the author's document model, a trial; linked into `.claude/skills/` on the author's machine only). In short: write the current state, not a chronicle (git keeps the history); dates only where staleness matters.
+
 Language follows the audience (trial since 2026-11-27, see `INTENT.md` 文件分工): the user's documents in Chinese; public documents in English, with Chinese counterparts (`README.tw.md`, `INSTALL.tw.md`, `debian/README.Debian`); documents for AI agents in English.
 
 - `INTENT.md` (Chinese, the user's) — why: goals, decisions with purpose and premise, open work, open questions, accepted limitations, non-issues. The only place for the reasons behind a decision.
-- `docs/components/<area>.md` (English, for agents) — how each part works as built, its rules and verification status. Mechanism only: technical reasons (platform constraints) may stay here, but the reasons behind the user's decisions are only linked to `INTENT.md`; platform facts link to `docs/research/`. Areas: `core` (theme, i18n, settings, shared state, IPC/rtfsctl, niri, power profiles), `bar`, `system-menu` (incl. mirror, screenshot, auto-rotate, privacy, headset prompt), `wireless`, `notifications`, `launcher`, `dialogs` (rtfs-ui, zenity adapter, polkit, pinentry), `osd`, `wallpaper`, `lock-screen`, `osk` (incl. rtfs-type), `voice`.
+- `docs/components/<area>.md` (English, for agents) — how each part works as built (current mechanism only), its rules and verification status. Mechanism only: technical reasons (platform constraints) may stay here, but the reasons behind the user's decisions are only linked to `INTENT.md`; platform facts link to `docs/research/`. Areas: `core` (theme, i18n, settings, shared state, IPC/rtfsctl, niri, power profiles), `bar`, `system-menu` (incl. mirror, screenshot, auto-rotate, privacy, headset prompt), `wireless`, `notifications`, `launcher`, `dialogs` (rtfs-ui, zenity adapter, polkit, pinentry), `osd`, `wallpaper`, `lock-screen`, `osk` (incl. rtfs-type), `voice`, `terminal` (drop-down terminal).
 - `docs/research/<subject>.md` (English) — facts found about external systems (QuickShell, Qt, niri, the rest of the system), dated, with sources; no decisions.
 - `docs/development.md` — branches, running/checking/testing the shell, safe lock-screen testing. `docs/release.md` — packaging, release, public snapshots.
 - `README.md` (English entry point for AI agents + the important disclaimers), `README.en.md` (public English README), `README.tw.md` (Chinese README for the public, plus the author's own notes in marked places), `INSTALL.en.md`/`INSTALL.tw.md` (install guides: AI-assisted prompt + manual steps + hardware table). Keep disclaimers, requirements, features and install steps consistent across them.
@@ -21,7 +23,7 @@ Language follows the audience (trial since 2026-11-27, see `INTENT.md` 文件分
 This repository is public (as-is, no support). If you are an AI agent working for someone other than the original author (Ronmi), most of the documents still describe how rtfs works, but these parts only apply to the author's machine and workflow:
 
 - `~/raoh/niri` (the niri project), `~/raoh/my-quickshell`, `git.ronmi.tw`, the Forgejo release workflow and its Debian registry, `nt`, `~/bin` links, Syncthing, the snapshot workflow: the author's own setup. Ignore them; the setup the shell needs is in `INSTALL.en.md`. Parts marked *(author)* in `docs/` are the same.
-- Machine details (eDP-1, the FW12, kitty quick-access-terminal, the GNOME second session, yafi) describe the author's laptop, not requirements.
+- Machine details (eDP-1, the FW12, the GNOME second session, yafi) describe the author's laptop, not requirements.
 - The Language section below is the author's preference. Use whatever your user wants for comments, commit messages and docs; UI text still goes through `I18n.tr()` (source strings may be in any language, but keep `shell/i18n/*.json` keys in sync by re-running `scripts/i18n-update`).
 - "Commit only when the user asks", checkpoints, token budgets, branches and the documentation habits are working rules for the author's sessions; follow your own user's.
 - Docs are dated notes from building rtfs (2026-11). Trust the code when they disagree.
@@ -33,12 +35,13 @@ This repository is public (as-is, no support). If you are an AI agent working fo
 - It owns: niri config (incl. `spawn-at-startup`) and the components being replaced. It hooks the generated GTK/qt6ct/niri theme files in from the installed package.
 - The palette's design principles (member colors as fills, attention-level scale, contrast ≥ 4.5) are in the niri project's `memories/twice-theme.md`.
 - Cutover: when a QuickShell component is ready to replace an old one, disabling the old one (spawn lines, masked services) is a change in the niri project, committed there.
-- The machine still has a GNOME session. Keeping GNOME unaffected is no longer a requirement (dropped 2026-11-27); the existing fallbacks stay (why: `INTENT.md` 定位).
+- The machine still has a GNOME session. Keeping GNOME unaffected is not a requirement; the existing fallbacks stay (why: `INTENT.md` 定位).
 
 ## Layout
 
 - `shell/` — the QuickShell config, entry point `shell/shell.qml`; `~/.config/quickshell` is a symlink to it on the dev machine. Edit here. What each file does: `docs/components/`.
 - `theme/` — `palette.sh` (single color source) and the GTK/Qt/niri files `scripts/theme-gen` generates from it.
+- `terminal/` — the drop-down terminal's niri rule (users include it) and kitty config example.
 - `scripts/` — runtime helpers the shell runs (`rtfs-*`, Python; run via `Quickshell.shellDir + "/../scripts/..."`; protocols in their docstrings) and dev tools (`theme-gen`, `i18n-update`, `gen-config-example`, `ipc-lint`, `publish-snapshot`). `rtfs-ui`/`rtfs-zenity`/`rtfs-pinentry`/`rtfs-type`/`rtfsctl` are user-facing CLIs.
 - `debian/` — packaging (`docs/release.md`). `config.example.yaml` — generated from the settings schema.
 - `docs/`, `INTENT.md`, `memories/` — see Documents.
@@ -60,7 +63,7 @@ Rules that apply across components (details and reasons in the linked docs):
 - Never reference `PowerProfiles` outside `PowerProfileState.qml` ([core.md](docs/components/core.md#power-profiles)).
 - Bar: keep the color order, ask before changing it ([bar.md](docs/components/bar.md#blocks-and-colors)).
 - Dialogs inside the shell use the shared `Dialog*` parts, never rtfs-ui/IPC ([dialogs.md](docs/components/dialogs.md)).
-- Layer-surface keyboard focus: never `OnDemand` on anything that appears by itself; anything that must type over kitty's quick terminal is Overlay + Exclusive ([research/niri.md](docs/research/niri.md)).
+- Layer-surface keyboard focus: never `OnDemand` on anything that appears by itself; anything that must type over other programs' exclusive Top-layer panels (e.g. kitty's quick-access-terminal) is Overlay + Exclusive ([research/niri.md](docs/research/niri.md)).
 - The lock screen is security-critical: read [lock-screen.md](docs/components/lock-screen.md) before touching it.
 - Files in `shell/`: bar modules `*Block.qml`, popups/panels `*Popup.qml`, data-source singletons named after the source, shared widgets by role (`Tooltip.qml`), assets in `shell/assets/`. A new QML file needs a qs restart.
 - Replacing a waybar module does not delete its niri-side script while `nt` still uses it (e.g. `scripts/battery` → `nt bat`).
@@ -79,7 +82,7 @@ Rules that apply across components (details and reasons in the linked docs):
 
 ## Working rules
 
-- Record the purpose and the premise behind each decision in `INTENT.md`, not just the decision. When a premise is dropped or changed, search for every decision that rests on it and re-check each one in the same change. A choice with no recorded purpose (including current behavior not listed in `INTENT.md`) is not a requirement: ask before building on it.
+- Record the purpose and the premise behind each decision in `INTENT.md`; when a premise changes, re-check every decision resting on it in the same change. A choice with no recorded purpose (including current behavior not listed in `INTENT.md`) is not a requirement: ask before building on it. (Details: `doc-management` skill.)
 - Branches: `master` is always releasable; experimental features live on their own branch, rebased onto `master` (currently none). Put each commit on the branch it belongs to ([development.md](docs/development.md#branches-author)).
 - When something is built, changed or verified, update the matching `docs/components/` file (and `INTENT.md` for decisions and open work) in the same change. New facts about external systems go to `docs/research/`.
 - Global rule 6 (token budgets) does NOT apply to this project: the user is testing whether a relaxed budget works better for exploratory work. Rule 10 (checkpoints) still applies.

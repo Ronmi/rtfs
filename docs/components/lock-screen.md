@@ -31,4 +31,5 @@ Replaced swaylock. Entry points: niri bind → `qs ipc call lock lock || swayloc
 
 ## Status
 
-- Not verified: hotplug while locked, the lock-failure path (another locker active), hibernate, a caps-lock indicator (none), whether a qs crash dump (`~/.cache/quickshell/crashes/`) can contain a typed password.
+- Not verified: hotplug while locked, the lock-failure path (another locker active), a caps-lock indicator (none).
+- Crash dumps: QuickShell's own crash report holds no memory, but a system core dump of qs can contain a typed password ([research](../research/quickshell.md#running-instances-reload-and-crashes)); accepted, see `INTENT.md`.

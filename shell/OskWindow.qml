@@ -17,15 +17,17 @@ PanelWindow {
         left: true
         right: true
     }
-    // 底部：佔保留區，視窗縮開。頂部（osk.topReserve 關閉時）：避開 bar 但自己不佔保留區（exclusiveZone 0），
-    // 浮在上面什麼都不推：固定高度的 kitty quick-access-terminal 只會被推出螢幕，不如讓它下方的提示列露出來。
-    exclusionMode: Osk.atTop && !Config.osk.topReserve ? ExclusionMode.Normal : ExclusionMode.Auto
+    // 不透明：佔保留區，視窗縮開。半透明（在頂部時一律半透明）：避開 bar 但自己不佔保留區（exclusiveZone 0），
+    // 浮在上面什麼都不推，透過鍵盤看得到下面的內容。
+    exclusionMode: Osk.reserves ? ExclusionMode.Auto : ExclusionMode.Normal
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     WlrLayershell.namespace: "rtfs-osk"
 
     implicitHeight: keyboard.implicitHeight
+    onHeightChanged: Osk.windowHeight = height
+    Component.onCompleted: Osk.windowHeight = height
     color: "transparent"
 
     OskKeyboard {

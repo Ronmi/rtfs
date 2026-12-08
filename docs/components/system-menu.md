@@ -58,4 +58,4 @@ The pickers exist because clicking the bar moves focus to the bar's screen. Acti
 
 ## Status
 
-Not verified by real use: output-device switching, dragging the sliders, keep-awake actually blocking the idle lock, clicking in the screenshot pickers, hibernate, the mirror target list with 2+ external screens, a real projector, a 4-pole headset.
+Not verified by real use: a 4-pole headset.

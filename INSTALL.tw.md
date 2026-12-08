@@ -12,6 +12,8 @@ rtfs 是原樣公開的個人專案（見 [README.tw.md](README.tw.md) 的聲明
 - **QuickShell 0.3.2**。rtfs 用的是 0.3.2 的 API，更新的版本可能會壞，更舊的一定會壞。
   Debian 13 的 backports 只有 0.3.0，所以在 Debian 上大概要自己編譯（見 [quickshell.org](https://quickshell.org/)）。
   其他發行版可能有現成的套件。
+- 選用：下拉式終端機需要 **kitty**（測試過 0.51.1）。套件不依賴它，用什麼方式安裝都可以，
+  但 `kitty` 和 `kitten` 必須在 niri 傳給子程式的 `PATH` 上（見下面下拉式終端機那一段）。
 - **大約 30 分鐘**，以及動手改 niri 設定的意願。
 
 下面的指令裡，`$RTFS` 代表 rtfs clone 下來的位置（例如 `~/src/rtfs`）。
@@ -118,6 +120,14 @@ rtfs 本身就是狀態列、通知程式、桌布、程式啟動器、鎖定畫
 以 MATE 的 agent 為例：把 `/etc/xdg/autostart/polkit-mate-authentication-agent-1.desktop` 複製到
 `~/.config/autostart/`，把 `NotShowIn=GNOME;KDE;` 改成 `NotShowIn=GNOME;KDE;niri;`。
 
+透過 pkexec 問密碼、再以 root 身分開視窗的程式（例如 gdebi-gtk）只能用 X11，而 xwayland-satellite 預設不讓 root 連線：
+密碼驗證成功後，程式會印出「Authorization required, but no authorization protocol specified」就結束。
+在登入時放行 root（`xhost` 在 `x11-xserver-utils` 套件裡）：
+
+```kdl
+spawn-at-startup "xhost" "+si:localuser:root"
+```
+
 ### 5. 啟動
 
 登出再登入 niri，或先執行一次 `qs -n` 試試看。錯誤訊息用 `qs log` 查看。
@@ -151,6 +161,25 @@ ln -s "$RTFS/theme/gtk4.css" ~/.config/gtk-4.0/gtk.css
   並在 niri 的 `environment` 區塊設定 `QT_QPA_PLATFORMTHEME "qt6ct"`。
 - niri 視窗外框用官方漸層：在 `config.kdl` 的 `layout` 區塊之後加上
   `include "$RTFS/theme/niri-colors.kdl"`（寫完整路徑）。
+
+**下拉式終端機（kitty）**：從螢幕上緣拉下來的 kitty 視窗，開著時會跟著你切換工作區。需要 kitty。
+在 `config.kdl` 引入 window rule 並設定快捷鍵（路徑寫完整）：
+
+```kdl
+include "$RTFS/terminal/niri.kdl"
+
+binds {
+    Ctrl+F12 { spawn "rtfsctl" "terminal" "toggle"; }
+}
+```
+
+設定 `terminal.output`（一律開在這個螢幕；空白表示目前的螢幕）和 `terminal.height`（狀態列以下空間的百分比）。
+只想套用在這個視窗的 kitty 選項：把 `$RTFS/terminal/rtfs-terminal.conf` 複製到 `~/.config/kitty/` 再修改，
+檔案裡有說明哪些選項適合放在這裡。rtfs 從 niri 傳下來的 `PATH` 找 `kitty` 和 `kitten`，這不一定是你終端機裡的 PATH：kitty 官方的安裝方式
+會把它們連結到 `~/.local/bin`，niri 的環境裡不一定有。按快捷鍵出現「找不到 kitty」時，在 niri 設定裡加上，例如
+`environment { PATH "/home/you/.local/bin:/usr/local/bin:/usr/bin:/bin"; }`。
+不支援其他終端機：終端機要能從外部隱藏和重新顯示自己的視窗，
+要改哪些地方見 [docs/components/terminal.md](docs/components/terminal.md#other-terminals)。
 
 **介面語言**：介面原文是繁體中文。其他語言用 `shell/i18n/<語言>.json` 對照表翻譯，依 `LANGUAGE`／`LC_ALL`／
 `LC_MESSAGES`／`LANG` 挑選。目前沒有附任何翻譯；做法見 [shell/i18n/README.md](shell/i18n/README.md)

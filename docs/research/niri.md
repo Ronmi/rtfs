@@ -12,6 +12,20 @@ Facts about niri that rtfs depends on, from reading its source or live tests. Ve
 - `niri msg -j layers` lists layer surfaces with layer and keyboard interactivity. kitty's hidden quick-access-terminal: v26.04 reported it as `Background` + keyboard `None` when hidden and `Top` + `Exclusive` when shown; on 9955d92 (same kitty 0.50.0) the layer stays `Top` in both states and only keyboard interactivity flips (2026-11-10).
 - A window opened by QuickShell's `FloatingWindow` (app id `org.quickshell`) is tiled unless a window rule makes it floating.
 
+## Floating windows
+
+Tested 2026-11-30 / 2026-12-01 on 9955d92 with a floating kitty window (rule: `open-floating`, `default-floating-position x=0 y=0 relative-to="top"`).
+
+- `default-floating-position … relative-to="top"` is relative to the working area: y = 0 lands right under the bar's exclusive zone.
+- A window that unmaps and maps again is a new window to niri (new id, `open-*` rules and default sizes applied again; `handlers/compositor.rs`).
+- **A new window does not take focus from a fullscreen window** (`workspace.rs`: "Don't steal focus from an active fullscreen window"); `FocusWindow` afterwards works.
+- `MoveWindowToWorkspace` with `focus: false` keeps the floating position and size and leaves focus and the view where they are. The CLI's index reference means the index **on the window's current output**; the IPC action also takes `{ Id: n }`.
+- `move-window-to-monitor` keeps the size (a 1536-wide window stayed 1536 wide on a 1920-wide output) and puts it at y = 0 of that output.
+- niri does not move or shrink a floating window when the working area shrinks (the OSK's exclusive zone appearing); `set-window-height --id N <px>` (logical pixels) keeps the top edge in place, even past the working area.
+- Size and position changes come as `WindowLayoutsChanged { changes: [[id, layout], …] }`, not `WindowOpenedOrChanged`.
+- A newly mapped window that takes focus arrives only as `WindowOpenedOrChanged` with `is_focused: true`; no `WindowFocusChanged` follows, and the previously focused window gets no event. The client must clear the others itself (seen in the event stream 2026-12-08: gdebi-gtk opened from the drop-down terminal, and the re-shown terminal itself).
+- No animation settings per window rule; open/close animations are global.
+
 ## Session lock
 
 - If the lock client dies while locked, the session stays locked (solid red). `Niri::lock()` accepts a new lock when the old client is dead (log: "locking session (replacing existing dead lock)").
@@ -28,4 +42,3 @@ Facts about niri that rtfs depends on, from reading its source or live tests. Ve
 - `niri msg action focus-workspace` cannot target a workspace by id (the IPC action can).
 - niri IPC cannot tell which output a touch device is mapped to.
 - `PowerOffMonitors`: the author's external monitor (DP-1) drops its DP link when woken and reconnects ~1.2 s later, so its outputs (and lock surfaces) are recreated (2026-11-25).
-- The `kitten quick-access-terminal` command only toggles; it has no show/hide.

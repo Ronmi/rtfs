@@ -18,4 +18,6 @@ scripts/rtfsctl usr/share/rtfs/scripts
 theme/gtk3.css usr/share/rtfs/theme
 theme/gtk4.css usr/share/rtfs/theme
 theme/niri-colors.kdl usr/share/rtfs/theme
+terminal/niri.kdl usr/share/rtfs/terminal
+terminal/rtfs-terminal.conf usr/share/rtfs/terminal
 theme/qt6ct usr/share/rtfs/theme

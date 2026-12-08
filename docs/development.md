@@ -5,12 +5,12 @@ How to run, check and test rtfs while working on it. Parts marked *(author)* des
 ## Branches *(author)*
 
 - `master` is always releasable. Fixes and finished features are committed there; release tags are cut from it.
-- Experimental work that should not ship yet lives on its own branch and is rebased onto `master` (`git rebase master <branch>`) after every `master` commit. Currently none (`voice` was merged on 2026-11-29).
+- Experimental work that should not ship yet lives on its own branch and is rebased onto `master` (`git rebase master <branch>`) after every `master` commit. Currently none.
 - The running shell follows the checked-out branch (`~/.config/quickshell` points at this working tree's `shell/`), so switching branches reloads it.
 
 ## QuickShell install *(author)*
 
-- From the author's own `quickshell` deb (private Debian registry, `trixie/main`), pinned to the latest release tag (0.3.2 since 2026-11-07), not master. Built by the separate repo `~/raoh/my-quickshell`, which also owns the Qt-private-ABI rebuild rule (it links Qt private APIs; the package depends on `qt6-*-private-abi`) and the gcc-not-clang build note. Debian backports has an older 0.3.0 package; do not mix it in.
+- From the author's own `quickshell` deb (private Debian registry, `trixie/main`), pinned to the latest release tag (0.3.2), not master. Built by the separate repo `~/raoh/my-quickshell`, which also owns the Qt-private-ABI rebuild rule (it links Qt private APIs; the package depends on `qt6-*-private-abi`) and the gcc-not-clang build note. Debian backports has an older 0.3.0 package; do not mix it in.
 - Installed files: `/usr/bin/{quickshell,qs}`, QML type info for tooling in Qt's default import path `/usr/lib/x86_64-linux-gnu/qt6/qml/Quickshell/` (the modules themselves are statically linked), desktop file and icon.
 - `libcpptrace1` (a `quickshell` dependency) comes from trixie-backports; enable backports on a new machine first.
 - Editor tooling (qmlls; the author uses Emacs `qml-ts-mode` + lsp-mode): `shell/.qmlls.ini` (gitignored) must exist; the running QuickShell replaces it with a symlink to its generated config, whose import paths already include Qt's default path (no `QML_IMPORT_PATH` needed).

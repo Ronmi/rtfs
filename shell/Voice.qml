@@ -38,6 +38,9 @@ Singleton {
 
     // 情境：""（一般，不傳 --intent）、"launcher"、設定裡的其他字串，或自訂的文字。
     property string intent: ""
+    // 說的語言（BCP-47，例如 "zh-TW"）；""＝不傳 --language，用 rtfs-voice-input 的預設。
+    // 面板打開和直接錄的時候從設定 voice.language 重設，面板上的切換只對那一次有效。
+    property string language: ""
 
     readonly property var commandBase: Config.voice.command.split(/\s+/).filter(w => w)
 
@@ -77,6 +80,7 @@ Singleton {
         message = "";
         partial = "";
         elapsed = 0;
+        language = Config.voice.language.trim();
         pickDestination();
         refreshStatus();
         shown = true;
@@ -104,6 +108,7 @@ Singleton {
             return false;
         owner = sink;
         intent = sink.intent ?? "";
+        language = Config.voice.language.trim();
         start();
         return true;
     }
@@ -170,7 +175,9 @@ Singleton {
         listen.canceled = false;
         listen.gotDone = false;
         listen.lastErr = "";
-        listen.command = commandBase.concat(["listen"]).concat(intent !== "" ? ["--intent", intent] : []);
+        listen.command = commandBase.concat(["listen"])
+            .concat(intent !== "" ? ["--intent", intent] : [])
+            .concat(language !== "" ? ["--language", language] : []);
         listen.running = true;
     }
 

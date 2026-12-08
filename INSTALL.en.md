@@ -12,6 +12,9 @@ What you need:
 - **QuickShell 0.3.2.** rtfs uses the 0.3.2 API; newer versions may break things, older ones will.
   Debian 13 only has 0.3.0 in backports, so on Debian you will probably build QuickShell yourself
   (see [quickshell.org](https://quickshell.org/)). Other distributions may package it.
+- Optional: **kitty** for the drop-down terminal (tested with 0.51.1). Not a package dependency; install
+  it however you like, but `kitty` and `kitten` must be on the `PATH` niri gives to its children (see the
+  drop-down terminal section below).
 - **About 30 minutes**, and willingness to edit your niri config.
 
 In the commands below, `$RTFS` is where you cloned rtfs (for example `~/src/rtfs`).
@@ -123,6 +126,15 @@ Only one polkit agent can run per session. Agents started by XDG autostart need 
 under niri. For MATE's agent: copy `/etc/xdg/autostart/polkit-mate-authentication-agent-1.desktop` to
 `~/.config/autostart/` and change `NotShowIn=GNOME;KDE;` to `NotShowIn=GNOME;KDE;niri;`.
 
+Programs that ask for the password through pkexec and then open a window as root (e.g. gdebi-gtk) can
+only use X11, and xwayland-satellite refuses root by default: the password dialog succeeds, then the
+program quits with "Authorization required, but no authorization protocol specified". Allow root at
+login (`xhost` is in `x11-xserver-utils`):
+
+```kdl
+spawn-at-startup "xhost" "+si:localuser:root"
+```
+
 ### 5. Start it
 
 Log out and back into niri, or run `qs -n` once to try it. `qs log` shows errors.
@@ -159,6 +171,26 @@ ln -s "$RTFS/theme/gtk4.css" ~/.config/gtk-4.0/gtk.css
   and set `QT_QPA_PLATFORMTHEME "qt6ct"` in niri's `environment` block.
 - niri window borders in the official gradient: `include "$RTFS/theme/niri-colors.kdl"` (written out in
   full) after the `layout` block of `config.kdl`.
+
+**Drop-down terminal (kitty).** A kitty window that drops down from the top edge and follows you across
+workspaces. Needs kitty. Include the window rule and bind a key in `config.kdl` (paths written out in full):
+
+```kdl
+include "$RTFS/terminal/niri.kdl"
+
+binds {
+    Ctrl+F12 { spawn "rtfsctl" "terminal" "toggle"; }
+}
+```
+
+Settings `terminal.output` (always open on this screen; empty = the focused screen) and `terminal.height`
+(percent of the screen below the bar). For kitty options that apply only to this window, copy
+`$RTFS/terminal/rtfs-terminal.conf` to `~/.config/kitty/` and edit it; the file explains what goes there.
+rtfs runs `kitty` and `kitten` from the `PATH` niri passes on, which is not necessarily your shell's: kitty's
+official installer links them into `~/.local/bin`, which niri may not have. If the hotkey shows "kitty not
+found", add it in niri's config, e.g. `environment { PATH "/home/you/.local/bin:/usr/local/bin:/usr/bin:/bin"; }`.
+Other terminals are not supported: they need a way to hide and re-show their own window from outside
+([docs/components/terminal.md](docs/components/terminal.md#other-terminals) says what to change).
 
 **Interface language.** The interface is written in Traditional Chinese. Translations are tables in
 `shell/i18n/<lang>.json`, picked from `LANGUAGE` / `LC_ALL` / `LC_MESSAGES` / `LANG`. None ship yet;

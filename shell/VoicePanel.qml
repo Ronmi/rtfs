@@ -1,5 +1,6 @@
 // 語音輸入面板（狀態與動作都在 Voice.qml）：目的地、後端狀態、情境、開始／停止按鈕、狀態與即時辨識結果。
 // 用共用的 DialogFrame：modal，開在 niri 聚焦的螢幕，開著時點不到其他視窗，目的地就不會在背後變掉。
+// 語言：設定有多個可選時才出現一排語言（只能用點的），預設選設定的 voice.language。
 // 鍵盤：Enter 開始／停止，Tab 換情境，Esc 取消並關閉（右上角的 × 相同）；點變暗的區域不做事（誤觸不該丟掉錄音）。
 import QtQuick
 
@@ -15,6 +16,18 @@ DialogFrame {
         { label: I18n.tr("一般"), value: "" },
         { label: I18n.tr("啟動器"), value: "launcher" }
     ].concat(Config.voice.intents.filter(s => s !== "" && s !== "launcher").map(s => ({ label: s, value: s })))
+
+    // 語言的選項：設定的「說的語言」（空白時是「不指定」，不傳 --language），加上 voice.languages。
+    // 只有一個選項時不顯示那一排。
+    readonly property var languageOptions: {
+        const main = Config.voice.language.trim();
+        const opts = [{ label: main !== "" ? main : I18n.tr("不指定"), value: main }];
+        for (const l of Config.voice.languages.map(s => s.trim())) {
+            if (l !== "" && !opts.some(o => o.value === l))
+                opts.push({ label: l, value: l });
+        }
+        return opts;
+    }
 
     cardWidth: 460
     dismissOnClick: false
@@ -203,6 +216,32 @@ DialogFrame {
                     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Tab) {
                         main.forceActiveFocus();
                         event.accepted = true;
+                    }
+                }
+            }
+
+            Flow {
+                visible: root.languageOptions.length > 1
+                width: parent.width
+                spacing: 8
+                enabled: !Voice.busy
+                opacity: enabled ? 1 : 0.5
+
+                Text {
+                    height: 34
+                    verticalAlignment: Text.AlignVCenter
+                    text: "" // language
+                    color: root.theme.dim
+                    font.family: "FontAwesome"
+                    font.pixelSize: Theme.fontPx(16)
+                }
+                Repeater {
+                    model: root.languageOptions
+                    Chip {
+                        required property var modelData
+                        text: modelData.label
+                        selected: Voice.language === modelData.value
+                        onClicked: Voice.language = modelData.value
                     }
                 }
             }
