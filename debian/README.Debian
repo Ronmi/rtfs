@@ -74,8 +74,8 @@ niri 預設把 Mod+Escape 綁在 toggle-keyboard-shortcuts-inhibit，要把它�
 niri 必須包含 PR #4548（v26.04 之後的版本）。
 
 語音輸入面板（狀態列螢幕鍵盤色塊的右半邊，或 `qs ipc call voice toggle`，可以綁快捷鍵）
-只負責介面；錄音與辨識要另外安裝 rtfs-voice-input 並啟用它的一個 daemon，
-指令路徑在設定的「語音輸入」頁。沒有目標視窗時（或直接輸入失敗時）把文字放進剪貼簿，用的是 wl-copy（wl-clipboard）。
+只負責介面；錄音與辨識要另外安裝 rtfs-voice-input（https://github.com/Ronmi/rtfs-voice-input）
+並啟用它的一個 daemon，指令路徑在設定的「語音輸入」頁。沒有目標視窗時（或直接輸入失敗時）把文字放進剪貼簿，用的是 wl-copy（wl-clipboard）。
 
 下拉式終端機需要 kitty（測試過 0.51.1）。套件刻意不依賴 kitty：Debian 的版本比較舊，
 用什麼方式安裝都可以，但 kitty 和 kitten 必須在 niri 傳給子程式的 PATH 上。

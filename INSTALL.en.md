@@ -112,7 +112,7 @@ switch-events {
 Optional hotkeys: `qs ipc call menu toggle` (system menu; niri binds `Mod+Escape` to
 `toggle-keyboard-shortcuts-inhibit` by default, move that one first if you want this key) and
 `qs ipc call osk toggle` (on-screen keyboard) and `qs ipc call voice toggle` (voice input panel;
-recording and recognition need the separate rtfs-voice-input with one daemon enabled, the clipboard fallback needs `wl-clipboard`).
+recording and recognition need the separate [rtfs-voice-input](https://github.com/Ronmi/rtfs-voice-input) with one daemon enabled, the clipboard fallback needs `wl-clipboard`).
 
 Then run `niri validate`.
 

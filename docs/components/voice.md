@@ -1,6 +1,6 @@
 # Voice input
 
-`shell/Voice.qml` + `shell/VoicePanel.qml`: the voice input UI over the separate project `../rtfs-voice-input` (recording, VAD, speech-to-text). The contract rtfs codes against is that project's `docs/rtfs-interface.md`; settle CLI changes there before wiring them here. Decisions and reasons: `INTENT.md` (語音輸入).
+`shell/Voice.qml` + `shell/VoicePanel.qml`: the voice input UI over the separate project `../rtfs-voice-input` on the author's machine, public at https://github.com/Ronmi/rtfs-voice-input (recording, VAD, speech-to-text). The contract rtfs codes against is that project's [`docs/rtfs-interface.md`](https://github.com/Ronmi/rtfs-voice-input/blob/main/docs/rtfs-interface.md); settle CLI changes there before wiring them here. Decisions and reasons: `INTENT.md` (語音輸入).
 
 ## Parts
 

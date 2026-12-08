@@ -50,7 +50,7 @@ pays me for saying this.
 - **OSD** for volume, mute, microphone and brightness.
 - **Wallpaper** rotation with transitions; portrait screens get portrait images (detected by aspect ratio, EXIF-aware), with a blurred backdrop when an image does not match the screen.
 - **On-screen keyboard** (full laptop layout with an Fn layer for Home/End/PgUp/PgDn/Insert) for tablet mode, plus **auto-rotation** of the built-in panel.
-- **Voice input** (speech to text through the separate rtfs-voice-input package): a panel from the bar or a hotkey that types the result into the focused program, a mic button on the launcher's search box and on dialog text fields, and `rtfs-ui voice` for scripts and AI assistants. Without rtfs-voice-input the voice buttons stay hidden.
+- **Voice input** (speech to text through the separate [rtfs-voice-input](https://github.com/Ronmi/rtfs-voice-input) package): a panel from the bar or a hotkey that types the result into the focused program, a mic button on the launcher's search box and on dialog text fields, and `rtfs-ui voice` for scripts and AI assistants. Without rtfs-voice-input the voice buttons stay hidden.
 - **Drop-down terminal**: a kitty window from the top edge on a hotkey; it can stay on one screen or open on the focused one, follows workspace switches while open, and makes room for the on-screen keyboard.
 - **polkit agent** and a **pinentry** for gpg.
 - **Dialog toolkit** `rtfs-ui`, with a zenity-compatible adapter (`rtfs-zenity`) and `rtfs-pinentry`.

@@ -22,7 +22,7 @@ Language follows the audience (trial since 2026-11-27, see `INTENT.md` 文件分
 
 This repository is public (as-is, no support). If you are an AI agent working for someone other than the original author (Ronmi), most of the documents still describe how rtfs works, but these parts only apply to the author's machine and workflow:
 
-- `~/raoh/niri` (the niri project), `~/raoh/my-quickshell`, `git.ronmi.tw`, the Forgejo release workflow and its Debian registry, `nt`, `~/bin` links, Syncthing, the snapshot workflow: the author's own setup. Ignore them; the setup the shell needs is in `INSTALL.en.md`. Parts marked *(author)* in `docs/` are the same.
+- `~/raoh/niri` (the niri project), `~/raoh/my-quickshell`, `../rtfs-voice-input` (a local checkout of https://github.com/Ronmi/rtfs-voice-input), `git.ronmi.tw`, the Forgejo release workflow and its Debian registry, `nt`, `~/bin` links, Syncthing, the snapshot workflow: the author's own setup. Ignore them; the setup the shell needs is in `INSTALL.en.md`. Parts marked *(author)* in `docs/` are the same.
 - Machine details (eDP-1, the FW12, the GNOME second session, yafi) describe the author's laptop, not requirements.
 - The Language section below is the author's preference. Use whatever your user wants for comments, commit messages and docs; UI text still goes through `I18n.tr()` (source strings may be in any language, but keep `shell/i18n/*.json` keys in sync by re-running `scripts/i18n-update`).
 - "Commit only when the user asks", checkpoints, token budgets, branches and the documentation habits are working rules for the author's sessions; follow your own user's.

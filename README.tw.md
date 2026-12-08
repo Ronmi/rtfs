@@ -48,7 +48,7 @@ rtfs 在其他硬體上也能用，見安裝指引的[硬體支援](INSTALL.tw.m
 | 桌布 | swaybg＋niri 專案的 `scripts/wallpaper` | 已取代（2026-11-07）：QuickShell 畫桌布並輪換，設定在 `~/.config/rtfs/config.yaml`（範例 `config.example.yaml`），支援淡入淡出、推入、擦除過場；依長寬比把直圖分給直立螢幕（含 EXIF 轉向，螢幕轉向時自動換圖），方向不合時完整顯示並用模糊背景填滿 |
 | 鎖定畫面 | swaylock | 已取代（2026-11-07）：Super+Alt+L、系統選單「鎖定」；背景是該螢幕目前的桌布（變暗，或設定 `lock.background: blur` 模糊）；qs 在鎖定中當掉重啟後自動重新鎖定。閒置 5 分鐘自動鎖定、鎖定後閒置 30 秒關螢幕、睡眠／休眠前先鎖定（都可在設定裡調整）。swaylock 保留當備援（qs 沒在跑時、或從 TTY 救援） |
 | 螢幕鍵盤 | wvkbd | 已取代（2026-11-08）：完整筆電配置、黏滯修飾鍵，Fn 讓方向鍵變 Home／End／PgUp／PgDn、Del 變 Insert（2026-11-25）；狀態列按鈕或快捷鍵（`qs ipc call osk toggle`）開關，modal 對話框和鎖定畫面有自己的鍵盤。附帶 `rtfs-type`：給 niri 快捷鍵用的打字巨集，可以打任何文字（2026-11-29，送字時暫停 fcitx5） |
-| 語音輸入 | （原本沒有） | 已完成（2026-11-29）：錄音與辨識交給另外的 rtfs-voice-input 套件；狀態列（螢幕鍵盤色塊的右半邊）或快捷鍵開面板，結果直接打進聚焦的程式；啟動器搜尋框和對話框輸入框上有麥克風按鈕；`rtfs-ui voice` 給腳本和 AI 助理用。沒裝 rtfs-voice-input 時不顯示這些按鈕 |
+| 語音輸入 | （原本沒有） | 已完成（2026-11-29）：錄音與辨識交給另外的 [rtfs-voice-input](https://github.com/Ronmi/rtfs-voice-input) 套件；狀態列（螢幕鍵盤色塊的右半邊）或快捷鍵開面板，結果直接打進聚焦的程式；啟動器搜尋框和對話框輸入框上有麥克風按鈕；`rtfs-ui voice` 給腳本和 AI 助理用。沒裝 rtfs-voice-input 時不顯示這些按鈕 |
 | 下拉式終端機 | kitty quick-access-terminal | 已完成（2026-12-01）：改用 kitty 的一般視窗，快捷鍵（`rtfsctl terminal toggle`）開關；可以固定在某個螢幕或開在目前的螢幕，開著時跟著工作區切換，螢幕鍵盤推開視窗時自動變矮 |
 | 自動旋轉 | （原本沒有） | 已完成（2026-11-18）：跟 GNOME 一樣，平板模式時內建螢幕跟著方向旋轉，回筆電模式轉回正常；系統選單可手動開關（需要 iio-sensor-proxy） |
 | 權限視窗 | pinentry、polkit（pkexec）驗證視窗（polkit 原本由 MATE 的 agent 處理） | polkit 已取代（2026-11-06）：QuickShell 的驗證對話框，niri 下停用 MATE agent；pinentry 已取代（2026-11-07）：`rtfs-pinentry`，GNOME／SSH／tty 下自動改用原本的 pinentry |

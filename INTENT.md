@@ -34,7 +34,7 @@
 
 通用的文件規則（每份一個用途、寫現況不寫經過、記下決定的目的與前提）放在作者機器上的 `doc-management` skill（試行），rtfs、rtfs-voice-input、rtfs-ai-launcher 共用一份，不必在各自的 CLAUDE.md 裡各改各的；專案用 `.claude/skills/` 的 symlink 啟用，不進 git。CLAUDE.md 只留專案自己的文件清單和規則的精簡版，讓沒有這個 skill 的 fork 也看得到。
 
-為什麼跟 `../rtfs-voice-input` 不一樣：rtfs 已經公開，本來就有中英兩群讀者；rtfs-voice-input 還沒公開（0.0.1 準備好了打包和快照流程），除了英文的 `README.md` 以外都是中文。這是試行，效果好的話 rtfs-voice-input 公開前也照這樣調整。
+rtfs-voice-input（也已公開）沒有照這樣分：除了英文的 `README.md` 以外都是中文，使用者選擇不為它多維護一套英文文件。rtfs 的中英分工是試行，效果好的話再考慮套用過去。
 
 ## 設計原則
 
@@ -157,12 +157,12 @@ GNOME quick settings 風格。使用者的選擇：
 
 ## 語音輸入
 
-介面在 rtfs，錄音與辨識在另外的專案 `../rtfs-voice-input`；兩邊的約定是那個專案的 `docs/rtfs-interface.md`，要改 CLI 先在那邊定好。
+介面在 rtfs，錄音與辨識在另外的專案 `../rtfs-voice-input`（公開在 https://github.com/Ronmi/rtfs-voice-input）；兩邊的約定是那個專案的 `docs/rtfs-interface.md`，要改 CLI 先在那邊定好。
 
 - **在 master 上，跟 rtfs 一起發**：語音可以獨立用在啟動器、對話框和 `rtfs-ui voice`，不必等 AI 助理。
 - **沒裝 rtfs-voice-input 就不出現**：找不到語音指令時，藏起狀態列的麥克風那一半和所有麥克風按鈕。目的：別人裝了 rtfs 卻沒有語音後端時，不會看到按了只會報錯的按鈕。這不算開關：裝了就有，沒裝就沒有（「不做沒必要的開關和設定」）。設定頁和 IPC 保留，因為指令不在 PATH 裡時，要能從設定頁改路徑。只在啟動和改設定時檢查（不輪詢）；設定頁有狀態說明和「重新偵測」按鈕（使用者要的），裝好後按一下就好。
 - deb 把 rtfs-voice-input 放在 Recommends。
-- **公開文件把 rtfs-voice-input 當成已經有的套件來寫**，不特別避諱。前提：它很快會公開（見「文件分工」）。
+- **公開文件提到 rtfs-voice-input 時附上它的 GitHub 連結**，讓讀者知道去哪裡裝。前提：它已經公開。
 
 面板的 UX（使用者同意的）：
 
